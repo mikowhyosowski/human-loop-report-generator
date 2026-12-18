@@ -155,6 +155,7 @@ type AuditAction =
   | 'item.rejected'
   | 'queue.approved_all'
   | 'report.exported'
+  | 'session.completed'
   | 'session.cleared';
 
 interface WorkMetrics {
