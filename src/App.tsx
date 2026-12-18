@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useSessionStore } from './store/useSessionStore';
-import { UploadZone } from './components/UploadZone';
-import { WorkCard } from './components/WorkCard';
-import { ApprovalQueue } from './components/ApprovalQueue';
-import { AuditLog } from './components/AuditLog';
+import { useSessionStore } from './store';
+import { UploadZone } from './features/upload';
+import { ApprovalQueue } from './features/approval';
+import { WorkCard } from './features/workcard';
+import { AuditLog, ExportBar } from './features/reports';
 import { Button } from './components/ui';
 
 function Header() {
@@ -12,22 +12,24 @@ function Header() {
   const clearSession = useSessionStore((s) => s.clearSession);
 
   return (
-    <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/85 backdrop-blur">
+    <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="text-blue-700">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="text-blue-700 dark:text-blue-400" aria-hidden="true">
             <circle cx="12" cy="12" r="9" strokeDasharray="42 14" strokeLinecap="round" />
             <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
           </svg>
           <div>
-            <p className="text-sm font-semibold leading-tight text-slate-900">human-loop-report-generator</p>
-            <p className="text-[11px] leading-tight text-slate-500">
+            <p className="text-sm font-semibold leading-tight text-slate-900 dark:text-slate-100">
+              human-loop-report-generator
+            </p>
+            <p className="text-[11px] leading-tight text-slate-500 dark:text-slate-400">
               {phase === 'idle' ? 'local-first · bez backendu' : `źródło: ${sourceFileName ?? '—'}`}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="hidden rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200 sm:inline">
+          <span className="hidden rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-900 sm:inline">
             dane nie opuszczają przeglądarki
           </span>
           {phase !== 'idle' && (
@@ -44,24 +46,27 @@ function Header() {
 function Hero() {
   return (
     <div className="mx-auto max-w-3xl px-4 pt-14 pb-8 text-center">
-      <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-        Automat przygotowuje raport. <span className="text-blue-700">Człowiek podejmuje decyzję.</span>
+      <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-50">
+        Automat przygotowuje raport. <span className="text-blue-700 dark:text-blue-400">Człowiek podejmuje decyzję.</span>
       </h1>
-      <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base">
+      <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
         Wrzuć CSV z pozycjami do weryfikacji — automat wygeneruje szkic i oznaczy wyjątki, ale każda pozycja
         przechodzi przez Twoją bramkę decyzyjną (Zatwierdź / Odrzuć). Każda akcja ląduje w pełnym audit logu,
-        a raport eksportujesz do PDF. Wszystko lokalnie w przeglądarce: bez backendu, bez chmury, bez wysyłki danych.
+        a raport eksportujesz do PDF / CSV / JSON. Wszystko lokalnie w przeglądarce.
       </p>
       <div className="mt-6 grid grid-cols-1 gap-3 text-left sm:grid-cols-3">
         {[
           ['🧭', 'Human-in-the-loop', 'Żadna pozycja nie zostaje zatwierdzona bez człowieka.'],
-          ['🧾', 'Audit trail', 'Każda decyzja z timestampem UTC i aktorem — eksportowana do PDF.'],
+          ['🧾', 'Audit trail', 'Każda decyzja z timestampem UTC i aktorem — eksportowana z raportem.'],
           ['💶', 'Rozliczenie za efekt', 'Karta pracy pokazuje osobno czas automatu i czas człowieka.'],
         ].map(([icon, title, desc]) => (
-          <div key={title} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <p className="text-lg">{icon}</p>
-            <p className="mt-1 text-sm font-semibold text-slate-900">{title}</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{desc}</p>
+          <div
+            key={title}
+            className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          >
+            <p className="text-lg" aria-hidden="true">{icon}</p>
+            <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">{title}</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{desc}</p>
           </div>
         ))}
       </div>
@@ -70,33 +75,21 @@ function Hero() {
 }
 
 function Workspace() {
-  const exportReport = useSessionStore((s) => s.exportReport);
   const phase = useSessionStore((s) => s.phase);
   const items = useSessionStore((s) => s.items);
-  const [exporting, setExporting] = useState(false);
-
-  const onExport = async () => {
-    setExporting(true);
-    await exportReport();
-    setExporting(false);
-  };
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">
-          Faza sesji: <span className="font-semibold text-slate-900">{phase}</span>
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          Faza sesji: <span className="font-semibold text-slate-900 dark:text-slate-100">{phase}</span>
           {' · '}
           {items.length} pozycji w kolejce
         </p>
-        <Button variant="primary" onClick={onExport} disabled={exporting || items.length === 0}>
-          {exporting ? 'Generowanie PDF…' : 'Eksportuj raport PDF (z audit trail)'}
-        </Button>
+        <ExportBar />
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[380px_1fr]">
-        <div className="space-y-4">
-          <WorkCard />
-        </div>
+        <WorkCard />
         <ApprovalQueue />
       </div>
       <div className="mt-4">
@@ -108,6 +101,7 @@ function Workspace() {
 
 export default function App() {
   const phase = useSessionStore((s) => s.phase);
+  const [demoHint] = useState(true);
 
   return (
     <div className="min-h-screen">
@@ -117,10 +111,14 @@ export default function App() {
           <Hero />
           <div className="mx-auto max-w-3xl px-4 pb-16">
             <UploadZone />
-            <p className="mt-4 text-center text-xs text-slate-400">
-              Format CSV: <code className="font-mono">name,amount,currency,date,category</code> — zobacz{' '}
-              <code className="font-mono">public/sample-data.csv</code> w repozytorium.
-            </p>
+            {demoHint && (
+              <p className="mt-4 text-center text-xs text-slate-400 dark:text-slate-500">
+                Format CSV: <code className="font-mono">name,amount,currency,date,category</code> — przykład:{' '}
+                <a className="text-blue-600 underline dark:text-blue-400" href="/sample-data.csv" download>
+                  pobierz sample-data.csv
+                </a>
+              </p>
+            )}
           </div>
         </main>
       ) : (
@@ -128,7 +126,7 @@ export default function App() {
           <Workspace />
         </main>
       )}
-      <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-400">
+      <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-400 dark:border-slate-800 dark:text-slate-500">
         human-loop-report-generator · open source (MIT) · 100% local-first — żadne dane nie są wysyłane na serwer
       </footer>
     </div>

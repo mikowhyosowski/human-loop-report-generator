@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSessionStore } from '../store/useSessionStore';
+import { useSessionStore } from '../store';
 import type { WorkMetrics } from '../types';
 
+/** Metryki sesji z „żywym” czasem człowieka (odświeżanym co 500 ms w fazie reviewing). */
 export function useMetrics(): WorkMetrics {
   const items = useSessionStore((s) => s.items);
   const phase = useSessionStore((s) => s.phase);

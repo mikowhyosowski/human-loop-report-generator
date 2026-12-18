@@ -14,8 +14,6 @@ export function elapsedHumanMs(state: {
   if (!state.firstReviewAt) return 0;
   const start = new Date(state.firstReviewAt).getTime();
   const end =
-    state.phase === 'done' && state.lastDecisionAt
-      ? new Date(state.lastDecisionAt).getTime()
-      : Date.now();
+    state.phase === 'done' && state.lastDecisionAt ? new Date(state.lastDecisionAt).getTime() : Date.now();
   return Math.max(0, end - start);
 }

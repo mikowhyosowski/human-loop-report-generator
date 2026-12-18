@@ -70,7 +70,6 @@ export async function buildReportPdf(state: SessionState, metrics: WorkMetrics):
     y -= 6;
   };
 
-  // --- Strona tytułowa / podsumowanie ---
   text('RAPORT Z SESJI — HUMAN-IN-THE-LOOP', 18, fontBold, rgb(0.05, 0.2, 0.45));
   text('human-loop-report-generator · 100% local-first (bez backendu, bez chmury)', 9, font, rgb(0.4, 0.42, 0.48));
   y -= 6;
@@ -93,13 +92,12 @@ export async function buildReportPdf(state: SessionState, metrics: WorkMetrics):
   text(`Czas człowieka:            ${formatDuration(metrics.humanMs)}`, 10, fontMono);
   const ratio = metrics.humanMs > 0 ? metrics.automationMs / metrics.humanMs : null;
   text(
-    `Stosunek czas automatu / czas człowieka: ${ratio === null ? '—' : `${ratio.toFixed(3)} (automat ${ratio >= 1 ? 'szybszy' : 'wolniejszy'} od człowieka)`}`,
+    `Stosunek czas automatu / czas człowieka: ${ratio === null ? '—' : `${ratio.toFixed(3)}`}`,
     10,
     fontMono,
   );
   y -= 4;
 
-  // --- Tabela pozycji ---
   heading('3. Pozycje i decyzje człowieka', 13);
   const cols = [
     { label: 'ID', x: MARGIN, w: 90 },
@@ -149,7 +147,6 @@ export async function buildReportPdf(state: SessionState, metrics: WorkMetrics):
   }
   y -= 8;
 
-  // --- Audit trail ---
   heading('4. Audit trail (pełny dziennik zdarzeń)', 13);
   text('Każde zdarzenie: timestamp UTC, aktor (automat / człowiek), akcja, opis. Dziennik tylko do odczytu.', 8.5, font, rgb(0.4, 0.42, 0.48));
   hr();
@@ -166,16 +163,12 @@ export async function buildReportPdf(state: SessionState, metrics: WorkMetrics):
     y -= 4;
   }
 
-  // --- Stopka na każdej stronie ---
   const pages = doc.getPages();
   for (const p of pages) {
-    p.drawText(`human-loop-report-generator · strona ${doc.getPages().indexOf(p) + 1}/${pages.length} · dane lokalne, wygenerowano ${formatTimestamp(new Date().toISOString())}`, {
-      x: MARGIN,
-      y: 24,
-      size: 7,
-      font,
-      color: rgb(0.55, 0.57, 0.62),
-    });
+    p.drawText(
+      `human-loop-report-generator · strona ${doc.getPages().indexOf(p) + 1}/${pages.length} · dane lokalne, wygenerowano ${formatTimestamp(new Date().toISOString())}`,
+      { x: MARGIN, y: 24, size: 7, font, color: rgb(0.55, 0.57, 0.62) },
+    );
   }
 
   return doc.save();

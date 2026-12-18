@@ -2,6 +2,8 @@ export type Actor = 'automat' | 'człowiek';
 
 export type RowStatus = 'pending' | 'approved' | 'rejected';
 
+export type ReportTypeId = 'invoices' | 'products' | 'stock';
+
 export interface CsvRow {
   id: string;
   raw: Record<string, string>;
@@ -12,6 +14,8 @@ export interface CsvRow {
     date: string;
     category?: string;
   };
+  /** Problemy walidacji wiersza wykryte już na etapie parsowania (Zod). */
+  parseIssues: ExceptionFlag[];
 }
 
 export type ExceptionFlag =
@@ -41,12 +45,14 @@ export type AuditAction =
   | 'draft.generated'
   | 'exceptions.detected'
   | 'item.reviewed'
+  | 'item.edited'
   | 'item.approved'
   | 'item.rejected'
   | 'queue.approved_all'
   | 'report.exported'
   | 'session.completed'
-  | 'session.cleared';
+  | 'session.cleared'
+  | 'history.restored';
 
 export interface AuditEvent {
   id: string;
@@ -78,4 +84,20 @@ export interface SessionState {
   lastDecisionAt?: string;
   automationMs: number;
   sourceFileName?: string;
+  reportType: ReportTypeId;
+}
+
+export interface HistoryEntry {
+  id: string;
+  at: string;
+  fileName: string;
+  reportType: ReportTypeId;
+  phase: SessionPhase;
+  items: WorkItem[];
+  auditLog: AuditEvent[];
+  automationMs: number;
+  startedAt?: string;
+  firstReviewAt?: string;
+  lastDecisionAt?: string;
+  metrics: WorkMetrics;
 }
