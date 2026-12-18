@@ -1,0 +1,8 @@
+sku,name,price,currency,category,updated
+SKU-1001,Klawiatura mechaniczna,349.00,PLN,akcesoria,2026-07-01
+SKU-1002,Mysz bezprzewodowa,129.99,PLN,akcesoria,2026-07-02
+SKU-1003,Monitor 27" 4K,1899.00,PLN,monitory,2026-06-28
+SKU-1004,Laptop biznesowy 14",5499.00,PLN,laptopy,2026-07-03
+SKU-1005,Cienka na fakturze,-10.00,PLN,inne,2026-07-04
+SKU-1006,Stacja dokująca USB-C,899.00,PLN,akcesoria,nie-data
+,Produkt bez SKU,59.00,PLN,,2026-07-05

@@ -1,21 +1,35 @@
 import { create } from 'zustand';
-import type { AuditAction, CsvRow, SessionState, WorkMetrics } from '../types';
+import type { AuditAction, CsvRow, HistoryEntry, ReportTypeId, SessionState, WorkItem, WorkMetrics } from '../types';
 import { createAuditEvent } from '../lib/audit';
-import { generateDraft } from '../lib/draft';
+import { generateDraft, rowExceptions } from '../lib/draft';
 import { parseCsvFile, parseCsvRows } from '../lib/csv';
 import { elapsedHumanMs } from '../lib/time';
+import { getReportType } from '../lib/reportTypes';
+import { loadHistory, saveHistory } from '../lib/storage';
+import { uid } from '../lib/utils';
 import { useToastStore } from './toastStore';
 
 export type ExportFormat = 'pdf' | 'csv' | 'json';
 
+export interface EditableFields {
+  name?: string;
+  amount?: number;
+  date?: string;
+}
+
 interface SessionStore extends SessionState {
+  history: HistoryEntry[];
+  setReportType: (id: ReportTypeId) => void;
   loadCsv: (file: File) => Promise<void>;
   loadDemo: () => void;
+  editItem: (id: string, patch: EditableFields) => void;
   approveItem: (id: string, comment?: string) => void;
   rejectItem: (id: string, comment?: string) => void;
   approveAllClean: () => void;
   exportReport: (format: ExportFormat) => Promise<void>;
   clearSession: () => void;
+  restoreHistory: (id: string) => void;
+  removeHistoryEntry: (id: string) => void;
   metrics: () => WorkMetrics;
 }
 
@@ -27,17 +41,6 @@ export const initialSessionState: SessionState = {
   reportType: 'invoices',
 };
 
-const demoCsvRows: Record<string, string>[] = [
-  { name: 'Faktura FV/2026/014 — księgowość', amount: '2450.00', currency: 'PLN', date: '2026-06-30', category: 'księgowość' },
-  { name: 'Faktura FV/2026/015 — księgowość', amount: '2450.00', currency: 'PLN', date: '2026-07-01', category: 'księgowość' },
-  { name: 'Licencja oprogramowania — czerwiec', amount: '899.99', currency: 'PLN', date: '2026-06-15', category: 'IT' },
-  { name: 'Usługa marketingowa — kampania Q3', amount: '12500.00', currency: 'PLN', date: '2026-07-05', category: 'marketing' },
-  { name: 'Zwrot kosztów podróży', amount: '-320.50', currency: 'PLN', date: '2026-06-20', category: 'podróże' },
-  { name: 'Faktura za hosting', amount: '149.00', currency: 'PLN', date: '2027-01-10', category: 'IT' },
-  { name: '', amount: '350.00', currency: 'PLN', date: '2026-06-28', category: '' },
-  { name: 'Usługa konsultingowa', amount: '7800.00', currency: 'EUR', date: 'nie-data', category: 'konsulting' },
-];
-
 export const useSessionStore = create<SessionStore>((set, get) => {
   const toast = useToastStore.getState;
 
@@ -46,19 +49,41 @@ export const useSessionStore = create<SessionStore>((set, get) => {
       auditLog: [...s.auditLog, createAuditEvent(actor, action, details, itemId)],
     }));
 
+  const pushHistory = () => {
+    const s = get();
+    if (s.items.length === 0) return;
+    const entry: HistoryEntry = {
+      id: uid('hist'),
+      at: new Date().toISOString(),
+      fileName: s.sourceFileName ?? 'sesja',
+      reportType: s.reportType,
+      phase: s.phase,
+      items: s.items,
+      auditLog: s.auditLog,
+      automationMs: s.automationMs,
+      startedAt: s.startedAt,
+      firstReviewAt: s.firstReviewAt,
+      lastDecisionAt: s.lastDecisionAt,
+      metrics: s.metrics(),
+    };
+    set({ history: saveHistory([entry, ...get().history.filter((h) => h.fileName !== entry.fileName)]) });
+  };
+
   const startDraft = (rows: CsvRow[], fileName: string) => {
-    const draft = generateDraft(rows);
+    const config = getReportType(get().reportType);
+    const draft = generateDraft(rows, config);
     const exceptionCount = draft.items.filter((i) => i.exceptions.length > 0).length;
     const totalAutomationMs = draft.elapsedMs;
     set({
       ...initialSessionState,
+      reportType: get().reportType,
       phase: 'ready',
       items: draft.items,
       sourceFileName: fileName,
       startedAt: new Date().toISOString(),
       automationMs: totalAutomationMs,
       auditLog: [
-        createAuditEvent('człowiek', 'session.started', `Rozpoczęto sesję dla źródła „${fileName}” (${rows.length} wierszy).`),
+        createAuditEvent('człowiek', 'session.started', `Rozpoczęto sesję „${config.label}” dla źródła „${fileName}” (${rows.length} wierszy).`),
         createAuditEvent('człowiek', 'csv.uploaded', `Wczytano dane: „${fileName}” — ${rows.length} pozycji.`),
         createAuditEvent('automat', 'draft.generated', `Automat wygenerował szkic raportu w ${Math.round(totalAutomationMs)} ms.`),
         createAuditEvent('automat', 'exceptions.detected', `Wykryto wyjątki w ${exceptionCount}/${draft.items.length} pozycjach.`),
@@ -72,9 +97,10 @@ export const useSessionStore = create<SessionStore>((set, get) => {
   };
 
   const finishIfDone = () => {
-    if (get().items.every((i) => i.status !== 'pending') && get().items.length > 0) {
+    if (get().items.length > 0 && get().items.every((i) => i.status !== 'pending')) {
       log('automat', 'session.completed', 'Wszystkie pozycje rozstrzygnięte — sesja zakończona. Raport gotowy do eksportu.');
       set({ phase: 'done' });
+      pushHistory();
     }
   };
 
@@ -113,9 +139,15 @@ export const useSessionStore = create<SessionStore>((set, get) => {
 
   return {
     ...initialSessionState,
+    history: loadHistory(),
+
+    setReportType: (id) => {
+      if (get().phase !== 'idle') return;
+      set({ reportType: id });
+    },
 
     loadCsv: async (file) => {
-      const result = await parseCsvFile(file);
+      const result = await parseCsvFile(file, get().reportType);
       if (!result.ok) {
         log('człowiek', 'csv.parse.error', `Błąd parsowania pliku „${file.name}": ${result.errors.join(' ')}`);
         toast().push({ tone: 'error', title: 'Nie udało się wczytać CSV', description: result.errors.join(' ') });
@@ -125,7 +157,41 @@ export const useSessionStore = create<SessionStore>((set, get) => {
     },
 
     loadDemo: () => {
-      startDraft(parseCsvRows(demoCsvRows, 'demo'), 'dane-demo.csv');
+      const config = getReportType(get().reportType);
+      startDraft(parseCsvRows(config.demoRows, 'demo', config), `demo-${config.id}.csv`);
+    },
+
+    editItem: (id, patch) => {
+      const item = get().items.find((i) => i.id === id);
+      if (!item || item.status !== 'pending') return;
+      const config = getReportType(get().reportType);
+      const now = new Date().toISOString();
+      set((s) => ({
+        phase: s.phase === 'ready' ? 'reviewing' : s.phase,
+        firstReviewAt: s.firstReviewAt ?? now,
+        items: s.items.map((i) => {
+          if (i.id !== id) return i;
+          const fields: WorkItem['row']['fields'] = {
+            ...i.row.fields,
+            ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
+            ...(patch.amount !== undefined ? { amount: patch.amount } : {}),
+            ...(patch.date !== undefined ? { date: patch.date.trim() } : {}),
+          };
+          const row: CsvRow = { ...i.row, fields };
+          const kept = i.exceptions.filter((e) => e === 'DUPLICATE');
+          return { ...i, row, exceptions: [...new Set([...rowExceptions(row, config), ...kept])], reviewedAt: i.reviewedAt ?? now };
+        }),
+        auditLog: [
+          ...s.auditLog,
+          createAuditEvent(
+            'człowiek',
+            'item.edited',
+            `Zmieniono szkic pozycji „${item.row.fields.name}”: ${Object.entries(patch).map(([k, v]) => `${k}=${String(v)}`).join(', ')}.`,
+            id,
+          ),
+        ],
+      }));
+      toast().push({ tone: 'info', title: 'Szkic pozycji zmieniony', description: item.row.fields.name || id });
     },
 
     approveItem: (id, comment) => decide(id, 'approved', comment),
@@ -160,28 +226,49 @@ export const useSessionStore = create<SessionStore>((set, get) => {
       if (s.items.length === 0) return;
       const stamp = new Date().toISOString().slice(0, 10);
       const base = `raport-${(s.sourceFileName ?? 'sesja').replace(/\.csv$/i, '')}-${stamp}`;
+      const { downloadBlob } = await import('../lib/utils');
       if (format === 'pdf') {
         const { buildReportPdf } = await import('../lib/pdf');
         const bytes = await buildReportPdf(s, s.metrics());
-        const { downloadBlob } = await import('../lib/utils');
         downloadBlob(`${base}.pdf`, new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }));
       } else if (format === 'csv') {
         const { itemsToCsv } = await import('../lib/export');
-        const { downloadBlob } = await import('../lib/utils');
         downloadBlob(`${base}.csv`, new Blob([itemsToCsv(s.items)], { type: 'text/csv;charset=utf-8' }));
       } else {
         const { sessionToJson } = await import('../lib/export');
-        const { downloadBlob } = await import('../lib/utils');
         downloadBlob(`${base}.json`, new Blob([sessionToJson(s, s.metrics())], { type: 'application/json' }));
       }
       log('człowiek', 'report.exported', `Wyeksportowano raport w formacie ${format.toUpperCase()} (${s.items.length} pozycji, pełny audit trail).`);
       toast().push({ tone: 'success', title: `Wyeksportowano ${format.toUpperCase()}`, description: `${base}.${format}` });
+      pushHistory();
     },
 
     clearSession: () => {
+      pushHistory();
       const cleared = createAuditEvent('człowiek', 'session.cleared', 'Wyczyszczono wszystkie dane lokalne sesji.');
-      set({ ...initialSessionState, auditLog: [...get().auditLog, cleared] });
+      set({ ...initialSessionState, history: get().history, auditLog: [...get().auditLog, cleared] });
       toast().push({ tone: 'info', title: 'Dane sesji wyczyszczone' });
+    },
+
+    restoreHistory: (id) => {
+      const entry = get().history.find((h) => h.id === id);
+      if (!entry) return;
+      set({
+        phase: entry.phase,
+        items: entry.items,
+        auditLog: [...entry.auditLog, createAuditEvent('człowiek', 'history.restored', `Przywrócono sesję „${entry.fileName}” z historii (${entry.at.slice(0, 10)}).`)],
+        startedAt: entry.startedAt,
+        firstReviewAt: entry.firstReviewAt,
+        lastDecisionAt: entry.lastDecisionAt,
+        automationMs: entry.automationMs,
+        sourceFileName: entry.fileName,
+        reportType: entry.reportType,
+      });
+      toast().push({ tone: 'info', title: 'Przywrócono sesję z historii', description: entry.fileName });
+    },
+
+    removeHistoryEntry: (id) => {
+      set({ history: saveHistory(get().history.filter((h) => h.id !== id)) });
     },
 
     metrics: () => {

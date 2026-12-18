@@ -1,0 +1,7 @@
+sku,name,quantity,warehouse,updated
+SKU-2001,Klawiatura mechaniczna,42,MAG-A,2026-07-05
+SKU-2002,Mysz bezprzewodowa,17,MAG-A,2026-07-05
+SKU-2003,Monitor 27" 4K,0,MAG-B,2026-07-04
+SKU-2004,Laptop biznesowy 14",-3,MAG-B,2026-07-03
+SKU-2005,Stacja dokująca USB-C,6200,MAG-C,2026-07-02
+SKU-2006,Bez nazwy magazynu,8,,2026-07-01

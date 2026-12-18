@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useSessionStore } from './store';
-import { UploadZone } from './features/upload';
+import { ReportTypePicker, UploadZone } from './features/upload';
 import { ApprovalQueue } from './features/approval';
 import { WorkCard } from './features/workcard';
-import { AuditLog, ExportBar } from './features/reports';
+import { AuditLog, ExportBar, HistoryDialog } from './features/reports';
 import { Button } from './components/ui';
 import { ThemeToggle } from './components/ThemeToggle';
 
@@ -12,6 +12,8 @@ function Header() {
   const phase = useSessionStore((s) => s.phase);
   const sourceFileName = useSessionStore((s) => s.sourceFileName);
   const clearSession = useSessionStore((s) => s.clearSession);
+  const history = useSessionStore((s) => s.history);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
@@ -35,6 +37,9 @@ function Header() {
             dane nie opuszczają przeglądarki
           </span>
           <ThemeToggle />
+          <Button variant="ghost" onClick={() => setHistoryOpen(true)} aria-haspopup="dialog">
+            Historia ({history.length})
+          </Button>
           {phase !== 'idle' && (
             <Button variant="ghost" onClick={clearSession}>
               Wyczyść dane
@@ -42,6 +47,7 @@ function Header() {
           )}
         </div>
       </div>
+      <HistoryDialog open={historyOpen} onClose={() => setHistoryOpen(false)} />
     </header>
   );
 }
@@ -113,6 +119,7 @@ export default function App() {
         <main>
           <Hero />
           <div className="mx-auto max-w-3xl px-4 pb-16">
+            <ReportTypePicker />
             <UploadZone />
             {demoHint && (
               <p className="mt-4 text-center text-xs text-slate-400 dark:text-slate-500">

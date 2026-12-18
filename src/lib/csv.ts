@@ -1,9 +1,7 @@
 import Papa from 'papaparse';
-import type { ZodIssue } from 'zod';
-import type { CsvRow, ExceptionFlag } from '../types';
-import { csvHeadersSchema, invoiceRowSchema, DATE_RE } from './schemas';
-
-export const REQUIRED_HEADERS = ['name', 'amount', 'date'] as const;
+import type { CsvRow } from '../types';
+import { DATE_RE } from './schemas';
+import { getReportType, validateRow, type ReportTypeConfig } from './reportTypes';
 
 export interface CsvParseResult {
   ok: boolean;
@@ -12,39 +10,16 @@ export interface CsvParseResult {
   fileName: string;
 }
 
-function issuesToFlags(issues: ZodIssue[]): ExceptionFlag[] {
-  const flags = new Set<ExceptionFlag>();
-  for (const issue of issues) {
-    const path = String(issue.path[0] ?? '');
-    if (path === 'date' || issue.code === 'invalid_format') flags.add('INVALID_DATE');
-    else flags.add('MISSING_FIELD');
-  }
-  return [...flags];
+export function parseCsvRows(
+  raw: Record<string, string>[],
+  idPrefix: string,
+  config: ReportTypeConfig = getReportType('invoices'),
+): CsvRow[] {
+  return raw.map((r, i) => config.normalize(r, `${idPrefix}-row-${i + 1}`, validateRow(config, r)));
 }
 
-function rowFromRaw(raw: Record<string, string>, id: string): CsvRow {
-  const parsed = invoiceRowSchema.safeParse(raw);
-  const amount = Number((raw.amount ?? '').replace(/\s/g, '').replace(',', '.'));
-  const date = (raw.date ?? '').trim();
-  return {
-    id,
-    raw,
-    fields: {
-      name: (raw.name ?? '').trim(),
-      amount: Number.isFinite(amount) ? amount : Number.NaN,
-      currency: (raw.currency ?? 'PLN').trim().toUpperCase() || 'PLN',
-      date,
-      category: raw.category?.trim() || undefined,
-    },
-    parseIssues: parsed.success ? [] : issuesToFlags(parsed.error.issues),
-  };
-}
-
-export function parseCsvRows(raw: Record<string, string>[], idPrefix: string): CsvRow[] {
-  return raw.map((r, i) => rowFromRaw(r, `${idPrefix}-row-${i + 1}`));
-}
-
-export function parseCsvFile(file: File): Promise<CsvParseResult> {
+export function parseCsvFile(file: File, reportType: Parameters<typeof getReportType>[0] = 'invoices'): Promise<CsvParseResult> {
+  const config = getReportType(reportType);
   return new Promise((resolve) => {
     Papa.parse<Record<string, string>>(file, {
       header: true,
@@ -53,9 +28,12 @@ export function parseCsvFile(file: File): Promise<CsvParseResult> {
       complete: (result) => {
         const errors: string[] = [];
         const headers = (result.meta.fields ?? []).map((h) => h.trim().toLowerCase());
-        const headerCheck = csvHeadersSchema.safeParse(headers);
-        if (!headerCheck.success) {
-          errors.push(headerCheck.error.issues.map((i) => i.message).join(' '));
+        const missing = config.requiredHeaders.filter((h) => !headers.includes(h));
+        if (missing.length > 0) {
+          errors.push(
+            `Brak wymaganych kolumn dla raportu „${config.label}": ${missing.join(', ')}. ` +
+              `Wymagane: ${config.requiredHeaders.join(', ')}${config.optionalHeaders.length ? ` (opcjonalnie: ${config.optionalHeaders.join(', ')})` : ''}.`,
+          );
         }
         const data = (result.data ?? []).filter((r) =>
           Object.values(r).some((v) => v !== undefined && String(v).trim() !== ''),
@@ -66,7 +44,7 @@ export function parseCsvFile(file: File): Promise<CsvParseResult> {
           return;
         }
         const idPrefix = file.name.replace(/[^a-z0-9]+/gi, '-').slice(0, 24) || 'csv';
-        resolve({ ok: true, rows: parseCsvRows(data, idPrefix), errors: [], fileName: file.name });
+        resolve({ ok: true, rows: parseCsvRows(data, idPrefix, config), errors: [], fileName: file.name });
       },
       error: (err) => resolve({ ok: false, rows: [], errors: [err.message], fileName: file.name }),
     });

@@ -4,6 +4,7 @@ import { useSessionStore } from '../../store';
 import type { ExceptionFlag, RowStatus, WorkItem } from '../../types';
 import { Badge, Button, Card, SectionTitle, SkeletonRows } from '../../components/ui';
 import { formatAmount } from '../../lib/format';
+import { getReportType } from '../../lib/reportTypes';
 
 const EXCEPTION_LABELS: Record<ExceptionFlag, string> = {
   MISSING_FIELD: 'brak danych',
@@ -17,10 +18,30 @@ const EXCEPTION_LABELS: Record<ExceptionFlag, string> = {
 function ItemRow({ item }: { item: WorkItem }) {
   const approveItem = useSessionStore((s) => s.approveItem);
   const rejectItem = useSessionStore((s) => s.rejectItem);
+  const editItem = useSessionStore((s) => s.editItem);
+  const reportType = useSessionStore((s) => s.reportType);
   const [rejecting, setRejecting] = useState(false);
   const [comment, setComment] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState({ name: '', amount: '', date: '' });
 
+  const config = getReportType(reportType);
   const pending = item.status === 'pending';
+
+  const startEdit = () => {
+    setDraft({
+      name: item.row.fields.name,
+      amount: Number.isFinite(item.row.fields.amount) ? String(item.row.fields.amount) : '',
+      date: item.row.fields.date,
+    });
+    setEditing(true);
+  };
+
+  const saveEdit = () => {
+    const amount = draft.amount.trim() === '' ? Number.NaN : Number(draft.amount.replace(',', '.'));
+    editItem(item.id, { name: draft.name, amount, date: draft.date });
+    setEditing(false);
+  };
 
   return (
     <motion.li
@@ -33,9 +54,40 @@ function ItemRow({ item }: { item: WorkItem }) {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100" title={item.row.fields.name}>
-            {item.row.fields.name || '(brak nazwy)'}
-          </p>
+          {editing ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <input
+                value={draft.name}
+                onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+                aria-label="Nazwa pozycji"
+                className="w-48 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-900"
+              />
+              <input
+                value={draft.amount}
+                onChange={(e) => setDraft((d) => ({ ...d, amount: e.target.value }))}
+                aria-label={config.amountLabel}
+                inputMode="decimal"
+                className="w-24 rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-xs dark:border-slate-700 dark:bg-slate-900"
+              />
+              <input
+                value={draft.date}
+                onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))}
+                aria-label="Data (YYYY-MM-DD)"
+                placeholder="YYYY-MM-DD"
+                className="w-32 rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-xs dark:border-slate-700 dark:bg-slate-900"
+              />
+              <Button variant="primary" className="px-2 py-1 text-xs" onClick={saveEdit}>
+                Zapisz
+              </Button>
+              <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => setEditing(false)}>
+                Anuluj
+              </Button>
+            </div>
+          ) : (
+            <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100" title={item.row.fields.name}>
+              {item.row.fields.name || '(brak nazwy)'}
+            </p>
+          )}
           <p className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
             {formatAmount(item.row.fields.amount, item.row.fields.currency)} · {item.row.fields.date || 'brak daty'}
             {item.row.fields.category ? ` · ${item.row.fields.category}` : ''}
@@ -59,9 +111,14 @@ function ItemRow({ item }: { item: WorkItem }) {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {pending && !editing && (
+            <Button variant="ghost" className="px-2 py-1 text-xs" onClick={startEdit}>
+              Edytuj
+            </Button>
+          )}
           {pending && (
             <>
-              <Button variant="primary" onClick={() => approveItem(item.id)}>
+              <Button variant="primary" onClick={() => approveItem(item.id)} disabled={editing}>
                 Zatwierdź
               </Button>
               {rejecting ? (
@@ -94,6 +151,7 @@ function ItemRow({ item }: { item: WorkItem }) {
                   variant="outline"
                   className="text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
                   onClick={() => setRejecting(true)}
+                  disabled={editing}
                 >
                   Odrzuć
                 </Button>
