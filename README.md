@@ -15,16 +15,24 @@ bez chmury, bez wysyłki danych.
 > **Live demo:** _placeholder — https://human-loop-report-generator.vercel.app_ (deploy przez
 > `.github/workflows/deploy.yml`, wymaga sekretów `VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`)
 
-## Co powinno być na screenie (demo / GIF)
+## Screenshoty (prawdziwe, z buildu produkcyjnego)
 
-1. **Ekran startowy** — wybór typu raportu (Faktury / Opisy produktów / Stany magazynowe) + strefa drag & drop CSV.
-2. **Karta pracy** — kafelki metryk (pozycje, zatwierdzone, odrzucone, wyjątki, czas automatu vs czas człowieka
-   na żywo) + mini-wykresy: decyzje, wyjątki wg typu, czas automat vs człowiek.
-3. **Kolejka zatwierdzeń** — tabela z filtrami (status, wyjątki, wyszukiwarka) i sortowaniem; przyciski
-   Zatwierdź / Odrzuć / Edytuj (inline editing szkicu).
-4. **Audit log** — zdarzenia od najnowszego: timestamp UTC, aktor (`automat` / `człowiek`), akcja, opis.
-5. **Eksport** — PDF (podsumowanie + pozycje + audit trail), CSV (pozycje z decyzjami), JSON (pełna sesja).
-6. **Dark mode** — przełącznik w headerze (jasny / ciemny / systemowy).
+> Wygenerowane automatycznie skryptem [`scripts/screenshot.mjs`](scripts/screenshot.mjs) (Playwright + headless
+> Chrome przeciw `vite preview`): `npm run build && npm run preview & node scripts/screenshot.mjs`
+
+**Ekran startowy** — wybór typu raportu (Faktury / Opisy produktów / Stany magazynowe) + drag & drop CSV:
+
+![Ekran startowy](docs/screenshot-hero.png)
+
+**Workspace po załadowaniu demo** — Karta pracy z metrykami i wykresami, kolejka zatwierdzeń z wyjątkami
+(„data w przyszłości”, „zła data”, „kwota > 10 000”, „kwota ujemna”), jedna pozycja zatwierdzona, jedna odrzucona
+z komentarzem, toasty i audit log na żywo:
+
+![Workspace](docs/screenshot-workspace.png)
+
+**Dark mode** (przełącznik w headerze: jasny / ciemny / systemowy):
+
+![Dark mode](docs/screenshot-dark.png)
 
 ## Filozofia (human-in-the-loop)
 
@@ -36,6 +44,35 @@ pracy, nie go zastępować.
 - 💶 **Rozliczenie za efekt** — karta pracy pokazuje osobno czas automatu i czas człowieka.
 - 🏠 **Local-first** — zero requestów na serwer; dane żyją tylko w przeglądarce (i opcjonalnie w
   localStorage jako historia sesji). Działa offline po pierwszym załadowaniu (PWA).
+
+## Pętla AI (AI loop) — jak działa automatyzacja z bramką człowieka
+
+```
+CSV ──▶ [AUTOMAT: parsowanie + Zod, szkic raportu, wykrycie wyjątków]
+          │  (czas automatu mierzony)
+          ▼
+   KOLEJKA ZATWIERDZEŃ ── filtr/sort/edycja szkicu ──▶ decyzja CZŁOWIEKA: Zatwierdź / Odrzuć
+          ▲                                                          │ (czas człowieka mierzony)
+          │                                                          ▼
+          └────────── AUDIT LOG (append-only: timestamp UTC + aktor + akcja + opis)
+                                                                       │
+                                                                       ▼
+                                              EKSPORT: PDF (raport + pełny audit trail) / CSV / JSON
+```
+
+Gwarancje pętli (sprawdzalne w kodzie i testach):
+
+1. **Automat nigdy nie podejmuje decyzji** — `draft.ts` tylko generuje szkic i flaguje wyjątki; status pozycji
+   zmienia wyłącznie akcja człowieka (`approveItem` / `rejectItem` w store, z testem „nie można zdecydować dwa
+   razy o tej samej pozycji”).
+2. **Audit trail jest append-only** — `auditLog` tylko dopisuje zdarzenia (regresja po audycie: nowa sesja nie
+   wymazuje historii); eksport PDF/CSV/JSON zawiera pełny log.
+3. **Edycja szkicu też zostawia ślad** — `item.edited` w logu + przeliczenie wyjątków (flaga `DUPLICATE`
+   przetrwa edycję).
+4. **Wszystko lokalnie** — stan w Zustand, historia w localStorage, PDF generowany w przeglądarce (pdf-lib),
+   zero requestów sieciowych; PWA działa offline.
+5. **Twarde liczby zamiast obietnic** — Karta pracy mierzy czas automatu vs czas człowieka na żywo
+   (`useMetrics`), a testy (36/36) pilnują logiki decyzji.
 
 ## Szybki start
 

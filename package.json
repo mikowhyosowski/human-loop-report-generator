@@ -17,7 +17,8 @@
     "coverage": "vitest run --coverage",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "screenshots": "node scripts/screenshot.mjs"
   },
   "dependencies": {
     "framer-motion": "^15.0.3",
@@ -47,6 +48,7 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^16.3.0",
     "jsdom": "^31.3.0",
+    "playwright": "^1.66.1",
     "storybook": "^11.0.7",
     "tailwindcss": "^4.1.11",
     "typescript": "~5.8.3",
