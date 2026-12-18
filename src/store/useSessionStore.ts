@@ -4,7 +4,6 @@ import { createAuditEvent } from '../lib/audit';
 import { generateDraft } from '../lib/draft';
 import { parseCsvFile } from '../lib/csv';
 import { elapsedHumanMs } from '../lib/time';
-import { buildReportPdf } from '../lib/pdf';
 import { demoRows } from '../data/sample';
 
 interface SessionStore extends SessionState {
@@ -132,6 +131,7 @@ export const useSessionStore = create<SessionStore>((set, get) => {
     exportReport: async () => {
       const s = get();
       if (s.items.length === 0) return;
+      const { buildReportPdf } = await import('../lib/pdf');
       const bytes = await buildReportPdf(s, s.metrics());
       const blob = new Blob([new Uint8Array(bytes)], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
