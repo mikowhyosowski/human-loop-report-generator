@@ -82,7 +82,10 @@ export const useSessionStore = create<SessionStore>((set, get) => {
       sourceFileName: fileName,
       startedAt: new Date().toISOString(),
       automationMs: totalAutomationMs,
+      // Audit trail jest tylko dopisywany (append-only) w ramach sesji przeglądarki —
+      // nowa sesja nie może wymazać historii poprzednich zdarzeń.
       auditLog: [
+        ...get().auditLog,
         createAuditEvent('człowiek', 'session.started', `Rozpoczęto sesję „${config.label}” dla źródła „${fileName}” (${rows.length} wierszy).`),
         createAuditEvent('człowiek', 'csv.uploaded', `Wczytano dane: „${fileName}” — ${rows.length} pozycji.`),
         createAuditEvent('automat', 'draft.generated', `Automat wygenerował szkic raportu w ${Math.round(totalAutomationMs)} ms.`),
@@ -253,6 +256,8 @@ export const useSessionStore = create<SessionStore>((set, get) => {
     restoreHistory: (id) => {
       const entry = get().history.find((h) => h.id === id);
       if (!entry) return;
+      // Nie trać bieżącej, niezapisanej sesji — najpierw zapisz ją do historii.
+      pushHistory();
       set({
         phase: entry.phase,
         items: entry.items,

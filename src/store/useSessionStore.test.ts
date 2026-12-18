@@ -116,4 +116,51 @@ describe('useSessionStore — logika zatwierdzania', () => {
     useSessionStore.getState().setReportType('products');
     expect(useSessionStore.getState().reportType).toBe('stock');
   });
+
+  it('audit log jest append-only: nowa sesja nie wymazuje poprzednich zdarzeń', () => {
+    useSessionStore.getState().loadDemo();
+    const afterFirst = useSessionStore.getState().auditLog.length;
+    useSessionStore.getState().clearSession();
+    useSessionStore.getState().loadDemo();
+    const log = useSessionStore.getState().auditLog;
+    expect(log.length).toBeGreaterThan(afterFirst);
+    expect(log.some((e) => e.action === 'session.cleared')).toBe(true);
+    expect(log.filter((e) => e.action === 'session.started')).toHaveLength(2);
+  });
+
+  it('restoreHistory zapisuje bieżącą sesję do historii przed podmianą', () => {
+    useSessionStore.getState().loadDemo();
+    useSessionStore.getState().approveItem(useSessionStore.getState().items[0].id);
+    // symulujemy zapisaną wcześniej sesję w historii
+    useSessionStore.setState({
+      history: [
+        {
+          id: 'old-entry',
+          at: '2026-12-01T10:00:00.000Z',
+          fileName: 'stara-sesja.csv',
+          reportType: 'invoices',
+          phase: 'done',
+          items: [],
+          auditLog: [],
+          automationMs: 10,
+          metrics: {
+            totalItems: 0,
+            approved: 0,
+            rejected: 0,
+            pending: 0,
+            exceptionsCount: 0,
+            automationMs: 10,
+            humanMs: 0,
+          },
+        },
+      ],
+    });
+    useSessionStore.getState().restoreHistory('old-entry');
+    const s = useSessionStore.getState();
+    expect(s.sourceFileName).toBe('stara-sesja.csv');
+    // bieżąca (niezapisana) sesja została dopisana do historii przed przywróceniem
+    expect(s.history).toHaveLength(2);
+    expect(s.history.some((h) => h.id === 'old-entry')).toBe(true);
+    expect(s.history.some((h) => h.fileName === 'demo-invoices.csv')).toBe(true);
+  });
 });
