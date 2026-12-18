@@ -1,28 +1,41 @@
 # human-loop-report-generator
 
+[![CI](https://github.com/mikowhyosowski/human-loop-report-generator/actions/workflows/ci.yml/badge.svg)](https://github.com/mikowhyosowski/human-loop-report-generator/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue.svg)]()
+[![Tests](https://img.shields.io/badge/tests-Vitest%20%2B%20RTL-8A2BE2.svg)]()
+
 **Automat przygotowuje raport. Człowiek podejmuje decyzję. Każda decyzja zostaje w śladzie audytowym.**
 
-Lokalne (100% client-side) narzędzie open-source pokazujące uczciwą automatyzację pracy biurowej:
-wrzucasz CSV z pozycjami do weryfikacji (faktury, produkty), **automat generuje szkic raportu i wykrywa
-wyjątki**, a każda pozycja przechodzi przez **bramkę decyzyjną człowieka** (Zatwierdź / Odrzuć).
-Całość kończy się **raportiem PDF z pełnym audit trail** — podsumowaniem, metrykami i dziennikiem zdarzeń.
+Lokalne (100% client-side) narzędzie open-source: wrzucasz CSV z pozycjami do weryfikacji, **automat generuje
+szkic raportu i wykrywa wyjątki**, a każda pozycja przechodzi przez **bramkę decyzyjną człowieka**
+(Zatwierdź / Odrzuć). Całość kończy się **raportem PDF / CSV / JSON z pełnym audit trail** — bez backendu,
+bez chmury, bez wysyłki danych.
 
-> **Filozofia (nawiązanie do niedlaciebiepracuj.pl):** technologia ma odciążać człowieka od powtarzalnej
-> pracy, nie go zastępować. Human-in-the-loop, twardy audit trail, rozliczanie za efekt (czas automatu vs
-> czas człowieka) i local-first — **żadne dane nie opuszczają przeglądarki** (bez backendu, bez chmury).
+> **Live demo:** _placeholder — https://human-loop-report-generator.vercel.app_ (deploy przez
+> `.github/workflows/deploy.yml`, wymaga sekretów `VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`)
 
-## Screenshoty (opisowo)
+## Co powinno być na screenie (demo / GIF)
 
-1. **Ekran startowy** — hero z trzema kartami filozofii (Human-in-the-loop / Audit trail / Rozliczenie za
-   efekt) oraz strefa drag & drop na plik CSV z przyciskiem „Wczytaj dane demo".
-2. **Workspace** — po lewej **Karta pracy** z kafelkami metryk (pozycje razem, zatwierdzone, odrzucone,
-   oczekujące, z wyjątkami, czas automatu, czas człowieka liczony na żywo, stosunek automat/człowiek);
-   po prawej **Kolejka zatwierdzeń** — każda pozycja z badge'ami wyjątków (kwota > 10 000, duplikat, data
-   w przyszłości…) i przyciskami **Zatwierdź / Odrzuć** (odrzucenie z opcjonalnym komentarzem inline).
-3. **Audit log** — lista zdarzeń od najnowszego: timestamp UTC, badge aktora (`automat` / `człowiek`), akcja
-   i opis. Tylko do odczytu.
-4. **Eksport PDF** — przycisk „Eksportuj raport PDF” generuje lokalnie raport: podsumowanie sesji, metryki
-   Karty pracy, tabelę pozycji z decyzjami oraz pełny audit trail (paginacja A4, stopka na każdej stronie).
+1. **Ekran startowy** — wybór typu raportu (Faktury / Opisy produktów / Stany magazynowe) + strefa drag & drop CSV.
+2. **Karta pracy** — kafelki metryk (pozycje, zatwierdzone, odrzucone, wyjątki, czas automatu vs czas człowieka
+   na żywo) + mini-wykresy: decyzje, wyjątki wg typu, czas automat vs człowiek.
+3. **Kolejka zatwierdzeń** — tabela z filtrami (status, wyjątki, wyszukiwarka) i sortowaniem; przyciski
+   Zatwierdź / Odrzuć / Edytuj (inline editing szkicu).
+4. **Audit log** — zdarzenia od najnowszego: timestamp UTC, aktor (`automat` / `człowiek`), akcja, opis.
+5. **Eksport** — PDF (podsumowanie + pozycje + audit trail), CSV (pozycje z decyzjami), JSON (pełna sesja).
+6. **Dark mode** — przełącznik w headerze (jasny / ciemny / systemowy).
+
+## Filozofia (human-in-the-loop)
+
+Projekt nawiązuje do manifestu **niedlaciebiepracuj.pl**: technologia ma odciążać człowieka od powtarzalnej
+pracy, nie go zastępować.
+
+- 🧭 **Human-in-the-loop** — żadna pozycja nie zostaje zatwierdzona bez decyzji człowieka.
+- 🧾 **Audit trail** — każda akcja ma timestamp UTC, aktora i opis; eksportowana razem z raportem.
+- 💶 **Rozliczenie za efekt** — karta pracy pokazuje osobno czas automatu i czas człowieka.
+- 🏠 **Local-first** — zero requestów na serwer; dane żyją tylko w przeglądarce (i opcjonalnie w
+  localStorage jako historia sesji). Działa offline po pierwszym załadowaniu (PWA).
 
 ## Szybki start
 
@@ -33,69 +46,68 @@ npm install
 npm run dev
 ```
 
-Otwórz http://localhost:5173 — kliknij **„Wczytaj dane demo”** albo przeciągnij własny plik CSV
-(przykład: `public/sample-data.csv`).
-
-Inne komendy:
+Otwórz http://localhost:5173 → wybierz typ raportu → **„Wczytaj dane demo”** albo przeciągnij własny CSV
+(przykłady w [`public/samples/`](public/samples/): `invoices.csv`, `products.csv`, `stock.csv`).
 
 ```bash
-npm run build   # tsc -b && vite build → dist/
-npm run lint    # eslint
-npm run preview # podgląd buildu produkcyjnego
+npm run build     # tsc -b && vite build → dist/
+npm run lint      # eslint
+npm run typecheck # tsc -b
+npm test          # vitest (RTL)
+npm run coverage  # vitest + coverage v8 (progi w vitest.config.ts)
+npm run preview   # podgląd buildu produkcyjnego
 ```
 
-## Format CSV
+## Typy raportów i format CSV
 
-Wymagane nagłówki (wielkość liter nieistotna, spacje ignorowane):
+| Typ | Wymagane kolumny | Opcjonalne | Przykład |
+| --- | --- | --- | --- |
+| 🧾 Faktury | `name, amount, currency, date` | `category` | [invoices.csv](public/samples/invoices.csv) |
+| 📦 Opisy produktów | `sku, name, price, currency` | `category, updated` | [products.csv](public/samples/products.csv) |
+| 🏬 Stany magazynowe | `sku, name, quantity, warehouse` | `updated` | [stock.csv](public/samples/stock.csv) |
 
-```csv
-name,amount,currency,date,category
-Faktura FV/2026/014,2450.00,PLN,2026-06-30,księgowość
-```
+Walidacja wejścia odbywa się przez **Zod** (nagłówki pliku + każdy wiersz osobno — błędny wiersz nie odrzuca
+całego pliku, tylko dostaje wyjątek `MISSING_FIELD` / `INVALID_DATE`).
 
-| kolumna | opis |
-| --- | --- |
-| `name` | nazwa pozycji / kontrahent |
-| `amount` | kwota (kropka lub przecinek) |
-| `currency` | np. PLN, EUR |
-| `date` | `YYYY-MM-DD` |
-| `category` | opcjonalna kategoria |
+Wykrywane wyjątki: `MISSING_FIELD` · `NEGATIVE_AMOUNT` · `HIGH_AMOUNT` (próg zależny od typu raportu) ·
+`FUTURE_DATE` · `INVALID_DATE` · `DUPLICATE`.
 
-## Wykrywane wyjątki (automat)
-
-`MISSING_FIELD` (brak nazwy/kwoty) · `NEGATIVE_AMOUNT` · `HIGH_AMOUNT` (kwota > 10 000) ·
-`FUTURE_DATE` · `INVALID_DATE` · `DUPLICATE` (taka sama nazwa + kwota)
-
-## Flow użytkownika
-
-```
-Upload CSV → szkic automatu + wyjątki → Karta pracy (metryki live)
-→ Kolejka zatwierdzeń (Zatwierdź / Odrzuć) → Audit log
-→ Eksport PDF (podsumowanie + pozycje + audit trail) → Wyczyść dane
-```
-
-## Stack
-
-React 18 + TypeScript · Vite · Zustand · PapaParse · pdf-lib · Tailwind CSS v4 · ESLint (flat config)
-
-## Struktura
+## Architektura
 
 ```
 src/
-├── components/   # UploadZone, WorkCard, ApprovalQueue, AuditLog, ui
-├── lib/          # csv (PapaParse), draft (wyjątki), pdf (pdf-lib), audit, time, useMetrics
-├── store/        # useSessionStore (Zustand)
-├── types/        # model danych
-└── data/         # dane demo
+├── features/           # upload (UploadZone, ReportTypePicker), approval (ApprovalQueue),
+│                       # workcard (WorkCard + wykresy), reports (AuditLog, ExportBar, HistoryDialog)
+├── components/         # ErrorBoundary, Toaster, ThemeToggle + ui/ (Button, Card, Badge, Dialog, Skeleton)
+├── hooks/              # useMetrics (żywe metryki), useTheme (dark mode)
+├── lib/                # csv (PapaParse), draft (wyjątki), schemas (Zod), reportTypes, pdf (pdf-lib),
+│                       # export (CSV/JSON), audit, storage (historia), utils
+├── store/              # useSessionStore (Zustand), toastStore
+├── types/              # model danych (strict TS, zero any)
+└── test/               # setup Vitest + RTL
+packages/
+└── human-loop-ui/     # współdzielone, presentational components (ApprovalTable, WorkCardView, AuditLogView) + Storybook
 ```
 
-Szczegółowa specyfikacja: [`SPEC.md`](./SPEC.md).
+- **Stan:** Zustand (`useSessionStore`), toasty w osobnym store; historia sesji w `localStorage`.
+- **Błędy:** `ErrorBoundary` + toast notifications na każdą akcję (sukces/błąd/info).
+- **UI:** własne prymitywy w `components/ui`, Tailwind v4 (dark mode przez klasę `.dark` + preferencja
+  systemowa), Framer Motion (mikro-animacje), Recharts (wykresy w Karcie pracy).
+- **Offline:** `vite-plugin-pwa` — po pierwszym załadowaniu aplikacja działa offline.
+- **Testy:** Vitest + React Testing Library, coverage v8 z progami.
 
-## Prywatność / local-first
+## Roadmap
 
-Aplikacja nie wykonuje żadnych żądań sieciowych poza assetami dev-serwera. Stan żyje tylko w pamięci
-przeglądarki (Zustand) — przycisk **„Wyczyść dane”** natychmiast go usuwa. PDF generowany jest lokalnie.
+- [ ] Więcej typów raportów (np. zamówienia, przelewy bankowe)
+- [ ] Konfigurowalne progi wyjątków per raport
+- [ ] Eksport HTML raportu
+- [ ] i18n (EN obok PL)
+- [ ] Storybook dla wszystkich komponentów z `packages/`
+
+## Contributing
+
+Zobacz [CONTRIBUTING.md](./CONTRIBUTING.md). Pull requesty z checklistą, issue templates w `.github/ISSUE_TEMPLATE/`.
 
 ## Licencja
 
-[MIT](./LICENSE)
+[MIT](./LICENSE) — © 2026 Mikowhy Osowski
