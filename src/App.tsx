@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { useSessionStore } from './store';
 import { UploadZone } from './features/upload';
 import { ApprovalQueue } from './features/approval';
 import { WorkCard } from './features/workcard';
 import { AuditLog, ExportBar } from './features/reports';
 import { Button } from './components/ui';
+import { ThemeToggle } from './components/ThemeToggle';
 
 function Header() {
   const phase = useSessionStore((s) => s.phase);
@@ -32,6 +34,7 @@ function Header() {
           <span className="hidden rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-900 sm:inline">
             dane nie opuszczają przeglądarki
           </span>
+          <ThemeToggle />
           {phase !== 'idle' && (
             <Button variant="ghost" onClick={clearSession}>
               Wyczyść dane
@@ -122,9 +125,14 @@ export default function App() {
           </div>
         </main>
       ) : (
-        <main className="pt-6">
+        <motion.main
+          className="pt-6"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+        >
           <Workspace />
-        </main>
+        </motion.main>
       )}
       <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-400 dark:border-slate-800 dark:text-slate-500">
         human-loop-report-generator · open source (MIT) · 100% local-first — żadne dane nie są wysyłane na serwer

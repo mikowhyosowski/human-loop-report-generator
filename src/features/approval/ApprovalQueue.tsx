@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useSessionStore } from '../../store';
 import type { ExceptionFlag, RowStatus, WorkItem } from '../../types';
 import { Badge, Button, Card, SectionTitle, SkeletonRows } from '../../components/ui';
@@ -22,7 +23,14 @@ function ItemRow({ item }: { item: WorkItem }) {
   const pending = item.status === 'pending';
 
   return (
-    <li className="border-b border-slate-100 px-5 py-4 last:border-b-0 dark:border-slate-800">
+    <motion.li
+      layout
+      initial={{ opacity: 0, y: -6 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18 }}
+      className="border-b border-slate-100 px-5 py-4 last:border-b-0 dark:border-slate-800"
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100" title={item.row.fields.name}>
@@ -96,7 +104,7 @@ function ItemRow({ item }: { item: WorkItem }) {
           {item.status === 'rejected' && <Badge tone="red">odrzucona</Badge>}
         </div>
       </div>
-    </li>
+    </motion.li>
   );
 }
 
@@ -199,11 +207,16 @@ export function ApprovalQueue() {
 
       {phase === 'ready' && items.length > 0 ? (
         <ul className="max-h-[560px] overflow-y-auto">
-          {visible.map((item) => (
-            <ItemRow key={item.id} item={item} />
-          ))}
+          <AnimatePresence initial={false}>
+            {visible.map((item) => (
+              <ItemRow key={item.id} item={item} />
+            ))}
+          </AnimatePresence>
           {visible.length === 0 && (
-            <li className="px-5 py-8 text-center text-sm text-slate-400">Brak pozycji spełniających filtr.</li>
+            <li className="px-5 py-10 text-center">
+              <p className="text-2xl" aria-hidden="true">🗂️</p>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Brak pozycji spełniających filtr.</p>
+            </li>
           )}
         </ul>
       ) : (

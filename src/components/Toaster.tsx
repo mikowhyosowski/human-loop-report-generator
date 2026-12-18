@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import { useToastStore, type ToastTone } from '../store/toastStore';
 import { cn } from '../lib/utils';
 
@@ -23,11 +24,17 @@ export function Toaster() {
       role="status"
       aria-live="polite"
     >
-      {toasts.map((t) => (
-        <div
-          key={t.id}
-          className={cn('pointer-events-auto rounded-xl border px-4 py-3 shadow-lg', toneStyles[t.tone])}
-        >
+      <AnimatePresence>
+        {toasts.map((t) => (
+          <motion.div
+            key={t.id}
+            layout
+            initial={{ opacity: 0, x: 24, scale: 0.96 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 24, scale: 0.96 }}
+            transition={{ duration: 0.18 }}
+            className={cn('pointer-events-auto rounded-xl border px-4 py-3 shadow-lg', toneStyles[t.tone])}
+          >
           <div className="flex items-start justify-between gap-2">
             <p className={cn('text-sm font-semibold', toneText[t.tone])}>{t.title}</p>
             <button
@@ -41,8 +48,9 @@ export function Toaster() {
             </button>
           </div>
           {t.description && <p className={cn('mt-0.5 text-xs break-words', toneText[t.tone])}>{t.description}</p>}
-        </div>
-      ))}
+          </motion.div>
+        ))}
+      </AnimatePresence>
     </div>
   );
 }
