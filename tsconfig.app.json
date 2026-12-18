@@ -7,6 +7,11 @@
     "skipLibCheck": true,
 
     "moduleResolution": "bundler",
+    "baseUrl": ".",
+    "paths": {
+      "@human-loop/ui": ["./packages/human-loop-ui/src/index.ts"],
+      "@human-loop/ui/types": ["./packages/human-loop-ui/src/types.ts"]
+    },
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "moduleDetection": "force",

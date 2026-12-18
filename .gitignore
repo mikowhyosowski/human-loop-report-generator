@@ -6,3 +6,4 @@ dist-ssr
 *.log
 *.tsbuildinfo
 coverage/
+storybook-static/

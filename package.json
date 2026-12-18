@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "description": "Local-first human-in-the-loop report generator: CSV -> draft -> approval queue -> audit trail -> PDF. No backend, no cloud.",
   "scripts": {
     "dev": "vite",
@@ -12,7 +15,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "framer-motion": "^15.0.3",
@@ -26,7 +31,9 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.30.1",
+    "@storybook/react-vite": "^11.0.7",
     "@tailwindcss/vite": "^4.1.11",
+    "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
@@ -40,10 +47,12 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^16.3.0",
     "jsdom": "^31.3.0",
+    "storybook": "^11.0.7",
     "tailwindcss": "^4.1.11",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.35.1",
     "vite": "^6.3.5",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   }
 }
