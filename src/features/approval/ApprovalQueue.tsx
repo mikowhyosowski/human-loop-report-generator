@@ -171,7 +171,6 @@ type SortKey = 'name' | 'amount' | 'date';
 
 export function ApprovalQueue() {
   const items = useSessionStore((s) => s.items);
-  const phase = useSessionStore((s) => s.phase);
   const approveAllClean = useSessionStore((s) => s.approveAllClean);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [onlyExceptions, setOnlyExceptions] = useState(false);
@@ -263,7 +262,7 @@ export function ApprovalQueue() {
         </label>
       </div>
 
-      {phase === 'ready' && items.length > 0 ? (
+      {items.length > 0 ? (
         <ul className="max-h-[560px] overflow-y-auto">
           <AnimatePresence initial={false}>
             {visible.map((item) => (
