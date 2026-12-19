@@ -28,7 +28,11 @@ function issuesToFlags(issues: z.ZodIssue[]): ExceptionFlag[] {
 }
 
 function num(raw: Record<string, string>, key: string): number {
-  const n = Number((raw[key] ?? '').replace(/\s/g, '').replace(',', '.'));
+  const s = (raw[key] ?? '').trim().replace(/\s/g, '');
+  if (s === '') return Number.NaN;
+  // "1,234.56" → przecinki to tysiące; "1234,56" → przecinek to separator dziesiętny
+  const normalized = s.includes('.') && s.includes(',') ? s.replace(/,/g, '') : s.replace(',', '.');
+  const n = Number(normalized);
   return Number.isFinite(n) ? n : Number.NaN;
 }
 

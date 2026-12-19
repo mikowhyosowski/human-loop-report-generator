@@ -1,19 +1,20 @@
-export function formatDuration(ms: number): string {
-  if (ms < 1000) return `${Math.round(ms)} ms`;
-  const s = ms / 1000;
-  if (s < 60) return `${s.toFixed(2)} s`;
-  const m = Math.floor(s / 60);
-  return `${m} min ${Math.round(s % 60)} s`;
-}
+export { formatDuration } from '@human-loop/ui/utils';
 
-export function elapsedHumanMs(state: {
-  firstReviewAt?: string;
-  lastDecisionAt?: string;
-  phase: string;
-}): number {
+/**
+ * Czas człowieka liczony od pierwszego przeglądu (firstReviewAt).
+ * W fazie „done” kończy się na ostatniej decyzji; w innych fazach — na podanym `now` (domyślnie Date.now()).
+ */
+export function elapsedHumanMs(
+  state: {
+    firstReviewAt?: string;
+    lastDecisionAt?: string;
+    phase: string;
+  },
+  now: number = Date.now(),
+): number {
   if (!state.firstReviewAt) return 0;
   const start = new Date(state.firstReviewAt).getTime();
   const end =
-    state.phase === 'done' && state.lastDecisionAt ? new Date(state.lastDecisionAt).getTime() : Date.now();
+    state.phase === 'done' && state.lastDecisionAt ? new Date(state.lastDecisionAt).getTime() : now;
   return Math.max(0, end - start);
 }

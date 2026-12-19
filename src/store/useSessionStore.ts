@@ -229,21 +229,27 @@ export const useSessionStore = create<SessionStore>((set, get) => {
       if (s.items.length === 0) return;
       const stamp = new Date().toISOString().slice(0, 10);
       const base = `raport-${(s.sourceFileName ?? 'sesja').replace(/\.csv$/i, '')}-${stamp}`;
-      const { downloadBlob } = await import('../lib/utils');
-      if (format === 'pdf') {
-        const { buildReportPdf } = await import('../lib/pdf');
-        const bytes = await buildReportPdf(s, s.metrics());
-        downloadBlob(`${base}.pdf`, new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }));
-      } else if (format === 'csv') {
-        const { itemsToCsv } = await import('../lib/export');
-        downloadBlob(`${base}.csv`, new Blob([itemsToCsv(s.items)], { type: 'text/csv;charset=utf-8' }));
-      } else {
-        const { sessionToJson } = await import('../lib/export');
-        downloadBlob(`${base}.json`, new Blob([sessionToJson(s, s.metrics())], { type: 'application/json' }));
+      try {
+        const { downloadBlob } = await import('../lib/utils');
+        if (format === 'pdf') {
+          const { buildReportPdf } = await import('../lib/pdf');
+          const bytes = await buildReportPdf(s, s.metrics());
+          downloadBlob(`${base}.pdf`, new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }));
+        } else if (format === 'csv') {
+          const { itemsToCsv } = await import('../lib/export');
+          downloadBlob(`${base}.csv`, new Blob([itemsToCsv(s.items)], { type: 'text/csv;charset=utf-8' }));
+        } else {
+          const { sessionToJson } = await import('../lib/export');
+          downloadBlob(`${base}.json`, new Blob([sessionToJson(s, s.metrics())], { type: 'application/json' }));
+        }
+        log('człowiek', 'report.exported', `Wyeksportowano raport w formacie ${format.toUpperCase()} (${s.items.length} pozycji, pełny audit trail).`);
+        toast().push({ tone: 'success', title: `Wyeksportowano ${format.toUpperCase()}`, description: `${base}.${format}` });
+        pushHistory();
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        log('człowiek', 'report.export.error', `Nie udało się wyeksportować raportu (${format.toUpperCase()}): ${msg}`);
+        toast().push({ tone: 'error', title: `Błąd eksportu ${format.toUpperCase()}`, description: msg });
       }
-      log('człowiek', 'report.exported', `Wyeksportowano raport w formacie ${format.toUpperCase()} (${s.items.length} pozycji, pełny audit trail).`);
-      toast().push({ tone: 'success', title: `Wyeksportowano ${format.toUpperCase()}`, description: `${base}.${format}` });
-      pushHistory();
     },
 
     clearSession: () => {

@@ -21,6 +21,7 @@ export const DEFAULT_ACTION_LABELS: Record<AuditAction, string> = {
   'item.rejected': 'odrzucenie',
   'queue.approved_all': 'zatwierdzenie zbiorcze',
   'report.exported': 'eksport raportu',
+  'report.export.error': 'błąd eksportu',
   'session.completed': 'sesja zakończona',
   'session.cleared': 'wyczyszczono dane',
   'history.restored': 'przywrócono z historii',

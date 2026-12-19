@@ -9,8 +9,9 @@
     "moduleResolution": "bundler",
     "baseUrl": ".",
     "paths": {
-      "@human-loop/ui": ["./packages/human-loop-ui/src/index.ts"],
-      "@human-loop/ui/types": ["./packages/human-loop-ui/src/types.ts"]
+      "@human-loop/ui/utils": ["./packages/human-loop-ui/src/utils.ts"],
+      "@human-loop/ui/types": ["./packages/human-loop-ui/src/types.ts"],
+      "@human-loop/ui": ["./packages/human-loop-ui/src/index.ts"]
     },
     "allowImportingTsExtensions": true,
     "isolatedModules": true,

@@ -6,7 +6,8 @@
   "description": "Reusable presentational components for human-loop-report-generator (ApprovalTable, WorkCardView, AuditLogView + UI primitives).",
   "exports": {
     ".": "./src/index.ts",
-    "./types": "./src/types.ts"
+    "./types": "./src/types.ts",
+    "./utils": "./src/utils.ts"
   },
   "peerDependencies": {
     "framer-motion": ">=11",

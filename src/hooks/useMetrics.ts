@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSessionStore } from '../store';
+import { elapsedHumanMs } from '../lib/time';
 import type { WorkMetrics } from '../types';
 
 /** Metryki sesji z „żywym” czasem człowieka (odświeżanym co 500 ms w fazie reviewing). */
@@ -21,12 +22,7 @@ export function useMetrics(): WorkMetrics {
     const approved = items.filter((i) => i.status === 'approved').length;
     const rejected = items.filter((i) => i.status === 'rejected').length;
     const exceptionsCount = items.filter((i) => i.exceptions.length > 0).length;
-    let humanMs = 0;
-    if (firstReviewAt) {
-      const start = new Date(firstReviewAt).getTime();
-      const end = phase === 'done' && lastDecisionAt ? new Date(lastDecisionAt).getTime() : now;
-      humanMs = Math.max(0, end - start);
-    }
+    const humanMs = elapsedHumanMs({ firstReviewAt, lastDecisionAt, phase }, now);
     return {
       totalItems: items.length,
       approved,

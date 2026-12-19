@@ -49,6 +49,12 @@ describe('generateDraft — wykrywanie wyjątków', () => {
     const [row] = rows([{ name: 'OK', amount: '10', currency: 'PLN', date: '2026-01-10' }]);
     expect(rowExceptions(row, config)).toEqual([]);
   });
+
+  it('niepoliczalna kwota (np. po ręcznej edycji) dostaje MISSING_FIELD', () => {
+    const [row] = rows([{ name: 'X', amount: '10', currency: 'PLN', date: '2026-01-10' }]);
+    const broken = { ...row, fields: { ...row.fields, amount: Number.NaN } };
+    expect(rowExceptions(broken, config)).toContain('MISSING_FIELD');
+  });
 });
 
 describe('generateDraft — typy raportów', () => {

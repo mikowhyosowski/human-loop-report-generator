@@ -1,6 +1,4 @@
-export function cn(...classes: Array<string | false | null | undefined>): string {
-  return classes.filter(Boolean).join(' ');
-}
+export { cn } from '@human-loop/ui/utils';
 
 export function downloadBlob(fileName: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
@@ -8,7 +6,8 @@ export function downloadBlob(fileName: string, blob: Blob): void {
   a.href = url;
   a.download = fileName;
   a.click();
-  URL.revokeObjectURL(url);
+  // Revoke dopiero po chwili — synchroniczne zwolnienie URL potrafi przerwać pobieranie w części przeglądarek.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function uid(prefix: string): string {

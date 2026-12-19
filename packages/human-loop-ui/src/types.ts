@@ -50,6 +50,7 @@ export type AuditAction =
   | 'item.rejected'
   | 'queue.approved_all'
   | 'report.exported'
+  | 'report.export.error'
   | 'session.completed'
   | 'session.cleared'
   | 'history.restored';

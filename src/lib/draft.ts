@@ -9,6 +9,8 @@ export function rowExceptions(row: CsvRow, config: ReportTypeConfig = getReportT
   const { name, amount, date } = row.fields;
 
   if (!name.trim() && !exceptions.includes('MISSING_FIELD')) exceptions.push('MISSING_FIELD');
+  // Po edycji ręcznej kwota może być NaN — też musi być widać jako wyjątek, a nie „cicho”.
+  if (!Number.isFinite(amount) && !exceptions.includes('MISSING_FIELD')) exceptions.push('MISSING_FIELD');
   if (Number.isFinite(amount) && amount < 0 && !exceptions.includes('NEGATIVE_AMOUNT')) {
     exceptions.push('NEGATIVE_AMOUNT');
   }

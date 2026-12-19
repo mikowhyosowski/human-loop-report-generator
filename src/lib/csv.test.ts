@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsvFile } from './csv';
+import { parseCsvFile, parseCsvRows } from './csv';
+import { getReportType } from './reportTypes';
 
 function csvFile(content: string, name = 'test.csv'): File {
   return new File([content], name, { type: 'text/csv' });
@@ -52,5 +53,30 @@ describe('parseCsvFile', () => {
     expect(result.ok).toBe(true);
     expect(result.rows[0].fields.amount).toBe(5);
     expect(result.rows[0].fields.category).toBe('MAG-A');
+  });
+});
+
+describe('parseCsvRows — formatowanie kwot', () => {
+  const config = getReportType('invoices');
+
+  it('przecinek dziesiętny: „1234,56” → 1234.56', () => {
+    const [r] = parseCsvRows([{ name: 'A', amount: '1234,56', currency: 'PLN', date: '2026-01-10' }], 't', config);
+    expect(r.fields.amount).toBeCloseTo(1234.56);
+  });
+
+  it('przecinki tysięcy z kropką: „1,234.56” → 1234.56', () => {
+    const [r] = parseCsvRows([{ name: 'B', amount: '1,234.56', currency: 'PLN', date: '2026-01-10' }], 't', config);
+    expect(r.fields.amount).toBeCloseTo(1234.56);
+  });
+
+  it('spacje jako tysiące: „12 500” → 12500', () => {
+    const [r] = parseCsvRows([{ name: 'C', amount: '12 500', currency: 'PLN', date: '2026-01-10' }], 't', config);
+    expect(r.fields.amount).toBe(12500);
+  });
+
+  it('nie-liczba → NaN (i flaga MISSING_FIELD z walidacji Zod)', () => {
+    const [r] = parseCsvRows([{ name: 'D', amount: 'abc', currency: 'PLN', date: '2026-01-10' }], 't', config);
+    expect(Number.isNaN(r.fields.amount)).toBe(true);
+    expect(r.parseIssues).toContain('MISSING_FIELD');
   });
 });

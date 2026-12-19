@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useSessionStore } from './store';
+import { getReportType } from './lib/reportTypes';
 import { ReportTypePicker, UploadZone } from './features/upload';
 import { ApprovalQueue } from './features/approval';
 import { WorkCard } from './features/workcard';
@@ -110,7 +111,8 @@ function Workspace() {
 
 export default function App() {
   const phase = useSessionStore((s) => s.phase);
-  const [demoHint] = useState(true);
+  const reportType = useSessionStore((s) => s.reportType);
+  const demoHeaders = [...getReportType(reportType).requiredHeaders, ...getReportType(reportType).optionalHeaders].join(', ');
 
   return (
     <div className="min-h-screen">
@@ -121,14 +123,12 @@ export default function App() {
           <div className="mx-auto max-w-3xl px-4 pb-16">
             <ReportTypePicker />
             <UploadZone />
-            {demoHint && (
-              <p className="mt-4 text-center text-xs text-slate-400 dark:text-slate-500">
-                Format CSV: <code className="font-mono">name,amount,currency,date,category</code> — przykład:{' '}
-                <a className="text-blue-600 underline dark:text-blue-400" href="/sample-data.csv" download>
-                  pobierz sample-data.csv
-                </a>
-              </p>
-            )}
+            <p className="mt-4 text-center text-xs text-slate-400 dark:text-slate-500">
+              Format CSV: <code className="font-mono">{demoHeaders}</code> — przykład:{' '}
+              <a className="text-blue-600 underline dark:text-blue-400" href="/sample-data.csv" download>
+                pobierz sample-data.csv
+              </a>
+            </p>
           </div>
         </main>
       ) : (

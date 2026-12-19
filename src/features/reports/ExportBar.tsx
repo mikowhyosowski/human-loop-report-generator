@@ -15,8 +15,12 @@ export function ExportBar() {
 
   const onExport = async (format: ExportFormat) => {
     setBusy(format);
-    await exportReport(format);
-    setBusy(null);
+    try {
+      await exportReport(format);
+    } finally {
+      // Błąd eksportu nie może zostawić przycisków zablokowanych na stałe.
+      setBusy(null);
+    }
   };
 
   if (items.length === 0) return null;

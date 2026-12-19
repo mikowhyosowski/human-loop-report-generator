@@ -2,7 +2,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
 import type { SessionState, WorkMetrics } from '../types';
 import { formatTimestamp } from './audit';
 import { formatDuration } from './time';
-import { HIGH_AMOUNT_THRESHOLD } from './draft';
+import { getReportType } from './reportTypes';
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -79,7 +79,8 @@ export async function buildReportPdf(state: SessionState, metrics: WorkMetrics):
   text(`Źródło danych: ${state.sourceFileName ?? '—'}`, 10);
   text(`Rozpoczęcie sesji: ${state.startedAt ? formatTimestamp(state.startedAt) : '—'}`, 10);
   text(`Faza: ${state.phase}`, 10);
-  text(`Automatyzacja: szkic + wykrywanie wyjątków (próg kwoty > ${HIGH_AMOUNT_THRESHOLD.toLocaleString('pl-PL')})`, 10);
+  const threshold = getReportType(state.reportType).highAmountThreshold;
+  text(`Automatyzacja: szkic + wykrywanie wyjątków (próg kwoty > ${threshold.toLocaleString('pl-PL')})`, 10);
   y -= 4;
 
   heading('2. Metryki (Karta pracy)', 13);
@@ -99,13 +100,14 @@ export async function buildReportPdf(state: SessionState, metrics: WorkMetrics):
   y -= 4;
 
   heading('3. Pozycje i decyzje człowieka', 13);
+  // Kolumny muszą mieścić się w szerokości strony: MARGIN .. PAGE_W - MARGIN (czyli 499 px przy A4).
   const cols = [
-    { label: 'ID', x: MARGIN, w: 90 },
-    { label: 'Nazwa', x: MARGIN + 92, w: 190 },
-    { label: 'Kwota', x: MARGIN + 284, w: 80 },
-    { label: 'Data', x: MARGIN + 366, w: 70 },
-    { label: 'Wyjątki', x: MARGIN + 438, w: 80 },
-    { label: 'Decyzja', x: MARGIN + 520, w: 60 },
+    { label: 'ID', x: MARGIN, w: 44 },
+    { label: 'Nazwa', x: MARGIN + 46, w: 168 },
+    { label: 'Kwota', x: MARGIN + 216, w: 72 },
+    { label: 'Data', x: MARGIN + 290, w: 62 },
+    { label: 'Wyjątki', x: MARGIN + 354, w: 72 },
+    { label: 'Decyzja', x: MARGIN + 428, w: PAGE_W - MARGIN - (MARGIN + 428) },
   ];
   ensureSpace(LINE_H * 2);
   for (const c of cols) text(c.label.toUpperCase(), 7.5, fontBold, rgb(0.35, 0.37, 0.42), c.x - MARGIN);

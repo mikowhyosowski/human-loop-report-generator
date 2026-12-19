@@ -20,7 +20,7 @@ export default defineConfig({
         background_color: '#f8fafc',
         display: 'standalone',
         start_url: '/',
-        icons: [],
+        icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,csv}'],
@@ -32,6 +32,8 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
+      // Kolejność ma znaczenie: bardziej szczegółowe klucze przed gołym '@human-loop/ui'.
+      '@human-loop/ui/utils': fileURLToPath(new URL('./packages/human-loop-ui/src/utils.ts', import.meta.url)),
       '@human-loop/ui/types': fileURLToPath(new URL('./packages/human-loop-ui/src/types.ts', import.meta.url)),
       '@human-loop/ui': fileURLToPath(new URL('./packages/human-loop-ui/src/index.ts', import.meta.url)),
     },

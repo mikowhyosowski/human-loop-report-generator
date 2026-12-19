@@ -1,20 +1,25 @@
 import { useCallback, useRef, useState } from 'react';
 import { useSessionStore } from '../../store';
+import { getReportType } from '../../lib/reportTypes';
 import { Button, SkeletonRows } from '../../components/ui';
 
 export function UploadZone() {
   const loadCsv = useSessionStore((s) => s.loadCsv);
   const loadDemo = useSessionStore((s) => s.loadDemo);
+  const reportType = useSessionStore((s) => s.reportType);
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const config = getReportType(reportType);
+  const allHeaders = [...config.requiredHeaders, ...config.optionalHeaders];
+
   const handleFile = useCallback(
     async (file: File | undefined | null) => {
       if (!file) return;
       if (!file.name.toLowerCase().endsWith('.csv')) {
-        setError('Wybierz plik .csv (nagłówki: name, amount, date, opcjonalnie currency, category).');
+        setError(`Wybierz plik .csv (wymagane kolumny dla „${config.label}": ${config.requiredHeaders.join(', ')}).`);
         return;
       }
       setBusy(true);
@@ -24,7 +29,7 @@ export function UploadZone() {
       const last = useSessionStore.getState().auditLog.at(-1);
       if (last?.action === 'csv.parse.error') setError(last.details);
     },
-    [loadCsv],
+    [loadCsv, config.label, config.requiredHeaders],
   );
 
   return (
@@ -81,8 +86,8 @@ export function UploadZone() {
               Przeciągnij plik CSV lub kliknij, aby wybrać
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Wymagane kolumny: <code className="font-mono">name, amount, date</code> (opcjonalnie{' '}
-              <code className="font-mono">currency, category</code>). Dane nigdy nie opuszczają przeglądarki.
+              Wymagane kolumny dla „{config.label}”: <code className="font-mono">{allHeaders.join(', ')}</code>.
+              Dane nigdy nie opuszczają przeglądarki.
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-2">

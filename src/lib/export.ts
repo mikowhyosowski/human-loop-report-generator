@@ -1,8 +1,14 @@
 import type { SessionState, WorkItem, WorkMetrics } from '../types';
 
+/**
+ * Bezpieczna komórka CSV: cytuje wartości zawierające separator/quote/nową linię
+ * oraz neutralizuje formula injection (komórka zaczynająca się od = + @ tab CR dostaje prefiks ').
+ */
 function csvCell(value: string | number | undefined): string {
   const s = value === undefined ? '' : String(value);
-  return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  const formulaRisk = /^[=+@\t\r]/.test(s);
+  const body = formulaRisk ? `'${s}` : s;
+  return formulaRisk || /[",\n;]/.test(s) ? `"${body.replace(/"/g, '""')}"` : body;
 }
 
 /** Eksport pozycji wraz z decyzjami człowieka do CSV. */

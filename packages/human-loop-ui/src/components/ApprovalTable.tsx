@@ -149,7 +149,11 @@ function ItemRow({
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') onReject(item.id, comment.trim() || undefined);
+                      if (e.key === 'Enter') {
+                        onReject(item.id, comment.trim() || undefined);
+                        setRejecting(false);
+                        setComment('');
+                      }
                       if (e.key === 'Escape') setRejecting(false);
                     }}
                     placeholder="powód (opcjonalnie)"
