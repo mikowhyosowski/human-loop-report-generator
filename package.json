@@ -51,7 +51,7 @@
     "playwright": "^1.66.1",
     "storybook": "^11.0.7",
     "tailwindcss": "^4.1.11",
-    "typescript": "~5.8.3",
+    "typescript": "~5.9.3",
     "typescript-eslint": "^8.35.1",
     "vite": "^6.3.5",
     "vite-plugin-pwa": "^2.0.0",
