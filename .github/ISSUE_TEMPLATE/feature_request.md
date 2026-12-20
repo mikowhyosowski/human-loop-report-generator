@@ -15,3 +15,6 @@ labels: enhancement
 <!-- Czy zachowuje human-in-the-loop, audit trail i local-first? -->
 
 ## Dodatkowy kontekst
+
+> 💡 **Nowy typ raportu?** To jedna rejestracja `defineReportType(...)` w `src/lib/reportTypes.ts`
+> + próbka CSV — zobacz checklistę „Jak dodać nowy typ raportu” w [CONTRIBUTING.md](../../blob/main/CONTRIBUTING.md).

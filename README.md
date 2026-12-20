@@ -20,7 +20,7 @@ bez chmury, bez wysyłki danych.
 > Wygenerowane automatycznie skryptem [`scripts/screenshot.mjs`](scripts/screenshot.mjs) (Playwright + headless
 > Chrome przeciw `vite preview`): `npm run build && npm run preview & node scripts/screenshot.mjs`
 
-**Ekran startowy** — wybór typu raportu (Faktury / Opisy produktów / Stany magazynowe) + drag & drop CSV:
+**Ekran startowy** — wybór typu raportu (6 wbudowanych: Faktury / Produkty / Stany magazynowe / Wydatki / Ewidencja czasu / Zamówienia) + drag & drop CSV:
 
 ![Ekran startowy](docs/screenshot-hero.png)
 
@@ -72,7 +72,7 @@ Gwarancje pętli (sprawdzalne w kodzie i testach):
 4. **Wszystko lokalnie** — stan w Zustand, historia w localStorage, PDF generowany w przeglądarce (pdf-lib),
    zero requestów sieciowych; PWA działa offline.
 5. **Twarde liczby zamiast obietnic** — Karta pracy mierzy czas automatu vs czas człowieka na żywo
-   (`useMetrics`), a testy (36/36) pilnują logiki decyzji.
+   (`useMetrics`), a testy (59/59) pilnują logiki decyzji i rejestru typów raportów.
 
 ## Szybki start
 
@@ -84,7 +84,8 @@ npm run dev
 ```
 
 Otwórz http://localhost:5173 → wybierz typ raportu → **„Wczytaj dane demo”** albo przeciągnij własny CSV
-(przykłady w [`public/samples/`](public/samples/): `invoices.csv`, `products.csv`, `stock.csv`).
+(przykłady w [`public/samples/`](public/samples/): `invoices.csv`, `products.csv`, `stock.csv`, `expenses.csv`,
+`timesheets.csv`, `orders.csv`).
 
 ```bash
 npm run build     # tsc -b && vite build → dist/
@@ -97,17 +98,36 @@ npm run preview   # podgląd buildu produkcyjnego
 
 ## Typy raportów i format CSV
 
-| Typ | Wymagane kolumny | Opcjonalne | Przykład |
-| --- | --- | --- | --- |
-| 🧾 Faktury | `name, amount, currency, date` | `category` | [invoices.csv](public/samples/invoices.csv) |
-| 📦 Opisy produktów | `sku, name, price, currency` | `category, updated` | [products.csv](public/samples/products.csv) |
-| 🏬 Stany magazynowe | `sku, name, quantity, warehouse` | `updated` | [stock.csv](public/samples/stock.csv) |
+| Typ | Wymagane kolumny | Opcjonalne | Próg `HIGH_AMOUNT` | Przykład |
+| --- | --- | --- | --- | --- |
+| 🧾 Faktury | `name, amount, currency, date` | `category` | 10 000 | [invoices.csv](public/samples/invoices.csv) |
+| 📦 Opisy produktów | `sku, name, price, currency` | `category, updated` | 50 000 | [products.csv](public/samples/products.csv) |
+| 🏬 Stany magazynowe | `sku, name, quantity, warehouse` | `updated` | 5 000 szt. | [stock.csv](public/samples/stock.csv) |
+| 💸 Wydatki pracownicze | `employee, amount, currency, date` | `category` | 5 000 | [expenses.csv](public/samples/expenses.csv) |
+| ⏱️ Ewidencja czasu | `person, hours, date` | `project` | 200 h | [timesheets.csv](public/samples/timesheets.csv) |
+| 🛒 Zamówienia | `order_id, customer, amount, currency, date` | `status` | 20 000 | [orders.csv](public/samples/orders.csv) |
 
 Walidacja wejścia odbywa się przez **Zod** (nagłówki pliku + każdy wiersz osobno — błędny wiersz nie odrzuca
 całego pliku, tylko dostaje wyjątek `MISSING_FIELD` / `INVALID_DATE`).
 
 Wykrywane wyjątki: `MISSING_FIELD` · `NEGATIVE_AMOUNT` · `HIGH_AMOUNT` (próg zależny od typu raportu) ·
 `FUTURE_DATE` · `INVALID_DATE` · `DUPLICATE`.
+
+### Jak dodać nowy typ raportu
+
+Typy raportów są **rejestrowe** — jedyne źródło prawdy to `src/lib/reportTypes.ts` (`ReportTypeId` to otwarty
+`string`, nie union, więc nie trzeba edytować żadnych typów przy dodawaniu). Wystarczy:
+
+1. **Jedno wywołanie `defineReportType({...})`** na końcu `src/lib/reportTypes.ts`: `id`, `label`, `icon`,
+   `requiredHeaders` / `optionalHeaders`, `amountLabel`, `highAmountThreshold`, `sampleFile`, schemat Zod
+   (`rowSchema`), `normalize` (dla typowych przypadków użyj helpera `simpleNormalize({ name, amount, date, ... })`,
+   który mapuje kolumny CSV na wspólne pola `name / amount / currency / date / category`) oraz `demoRows`.
+2. **Próbka CSV** w `public/samples/<id>.csv` (link „przykładowy plik CSV” w pickerze podąża za `sampleFile`).
+3. Test w `src/lib/reportTypes.test.ts` (rejestr pilnuje kompletności konfiguracji wszystkich typów).
+4. Wiersz w tabeli powyżej + roadmapie.
+
+Typ od razu pojawia się w pickerze, walidacji uploadu, danych demo, historii sesji i eksporcie PDF/CSV/JSON —
+można go też zarejestrować w runtime przez `registerReportType(config)`.
 
 ## Architektura
 
@@ -117,7 +137,8 @@ src/
 │                       # workcard (WorkCard + wykresy), reports (AuditLog, ExportBar, HistoryDialog)
 ├── components/         # ErrorBoundary, Toaster, ThemeToggle + ui/ (Button, Card, Badge, Dialog, Skeleton)
 ├── hooks/              # useMetrics (żywe metryki), useTheme (dark mode)
-├── lib/                # csv (PapaParse), draft (wyjątki), schemas (Zod), reportTypes, pdf (pdf-lib),
+├── lib/                # csv (PapaParse), draft (wyjątki), schemas (Zod), reportTypes (rejestr typów raportów:
+│                       # defineReportType + simpleNormalize — tu dopisujesz nowe typy), pdf (pdf-lib),
 │                       # export (CSV/JSON), audit, storage (historia), utils
 ├── store/              # useSessionStore (Zustand), toastStore
 ├── types/              # model danych (strict TS, zero any)
@@ -135,8 +156,9 @@ packages/
 
 ## Roadmap
 
-- [ ] Więcej typów raportów (np. zamówienia, przelewy bankowe)
-- [ ] Konfigurowalne progi wyjątków per raport
+- [x] Więcej typów raportów — rejestr w `reportTypes.ts` (zamówienia już są; zobacz „Jak dodać nowy typ raportu”)
+- [x] Progi wyjątków per typ raportu (`highAmountThreshold` w konfiguracji typu)
+- [ ] Kolejne typy raportów (np. przelewy bankowe, umowy) — jedna rejestracja w `reportTypes.ts`
 - [ ] Eksport HTML raportu
 - [ ] i18n (EN obok PL)
 - [ ] Storybook dla wszystkich komponentów z `packages/`

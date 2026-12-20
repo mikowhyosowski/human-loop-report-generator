@@ -23,8 +23,12 @@ ostateczny decydent, z pełnym śladem tego, co zostało zautomatyzowane, a co z
 
 ## 2. Główne funkcjonalności
 
-1. **Upload CSV** — drag & drop lub wybór pliku `.csv` z danymi do weryfikacji
-   (faktury / produkty / pozycje). Parsowanie przez PapaParse, walidacja nagłówków.
+1. **Upload CSV** — drag & drop lub wybór pliku `.csv` z danymi do weryfikacji.
+   Wbudowane typy raportów (rejestr w `src/lib/reportTypes.ts`): faktury (`invoices`),
+   opisy produktów (`products`), stany magazynowe (`stock`), wydatki pracownicze (`expenses`),
+   ewidencja czasu (`timesheets`), zamówienia (`orders`). Nowy typ = jedna rejestracja
+   `defineReportType(...)` + próbka CSV w `public/samples/` — bez zmiany typów TS
+   (`ReportTypeId` to otwarty `string`). Parsowanie przez PapaParse, walidacja nagłówków per typ.
 2. **Automatyczne generowanie szkicu raportu + wykrywanie wyjątków** — heurystyki
    wykrywają anomalie (brakujące pola, kwoty poniżej/ponad progów, duplikaty, daty
    w przyszłości). Każda pozycja dostaje status `pending` i ewentualne flagi wyjątków.
@@ -61,7 +65,9 @@ Bez zbędnych zależności — tylko powyższe + devowe (vite, typescript, tailw
 ```
 human-loop-report-generator/
 ├── public/
-│   └── sample-data.csv          # przykładowy plik CSV do testów
+│   ├── sample-data.csv          # legacy próbka
+│   └── samples/                 # próbki CSV per typ raportu (invoices, products, stock,
+│                                #   expenses, timesheets, orders — patrz reportTypes.ts)
 ├── src/
 │   ├── components/
 │   │   ├── UploadZone.tsx       # drag & drop / wybór CSV
@@ -177,6 +183,25 @@ interface SessionState {
   lastDecisionAt?: string;
   automationMs: number;
   sourceFileName?: string;
+  reportType: ReportTypeId;   // otwarty string — dostępne id definiuje rejestr
+                              // w src/lib/reportTypes.ts (defineReportType);
+                              // nieznane id → fallback do typu domyślnego (getReportType)
+}
+
+// Konfiguracja typu raportu (rejestr w src/lib/reportTypes.ts):
+interface ReportTypeConfig {
+  id: ReportTypeId;
+  label: string;               // nazwa w pickerze
+  description: string;
+  icon: string;
+  requiredHeaders: string[];   // walidacja nagłówków CSV
+  optionalHeaders: string[];
+  amountLabel: string;         // etykieta kwoty w UI ("Kwota" / "Godziny" / ...)
+  highAmountThreshold: number; // próg wyjątku HIGH_AMOUNT per typ
+  sampleFile: string;          // próbka CSV do pobrania
+  rowSchema: ZodTypeAny;       // walidacja pojedynczego wiersza
+  normalize: (raw, id, parseIssues) => CsvRow; // mapowanie kolumn → wspólne pola
+  demoRows: Record<string, string>[];          // dane demo
 }
 ```
 
@@ -184,7 +209,9 @@ interface SessionState {
 
 1. **Start** — ekran powitalny z opisem filozofii + `UploadZone` (lub „Wczytaj dane demo”).
 2. **Upload CSV** — użytkownik wrzuca plik; PapaParse parsuje dane, waliduje nagłówki
-   (`name,amount,currency,date[,category]`). Błąd → `csv.parse.error` w audit logu.
+   zgodnie z wybranym typem raportu (np. faktury: `name,amount,currency,date[,category]`;
+   zamówienia: `order_id,customer,amount,currency,date[,status]` — pełna tabela w README).
+   Błąd → `csv.parse.error` w audit logu.
 3. **Szkic automatu** — `draft.ts` mierzy czas, generuje `WorkItem[]` z wykrytymi
    wyjątkami; zdarzenia `draft.generated` / `exceptions.detected` lądują w audit logu.
 4. **Work Card** — pokazuje metryki: liczba pozycji, czas automatu, czas człowieka (liczony

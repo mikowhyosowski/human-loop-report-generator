@@ -33,6 +33,24 @@ Wszystkie cztery komendy muszą przejść. Testy pisz w Vitest + React Testing L
 
 Conventional Commits: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`, `ci:`.
 
+## Jak dodać nowy typ raportu
+
+Typy raportów są rejestrowe (`src/lib/reportTypes.ts`) — `ReportTypeId` to otwarty `string`,
+więc nie edytujesz żadnych unionów typów. Checklist:
+
+1. `defineReportType({...})` na końcu `src/lib/reportTypes.ts`: `id` (a-z/0-9/myślnik), `label`,
+   `icon`, `requiredHeaders` + `optionalHeaders`, `amountLabel`, `highAmountThreshold`,
+   `sampleFile`, schemat Zod `rowSchema`, `normalize` (dla typowych przypadków użyj
+   `simpleNormalize({ name, amount, date, category, ... })`) i `demoRows`.
+2. Próbka `public/samples/<id>.csv` (zawierająca celowo kilka wyjątków: duplikat, ujemna
+   kwota, data w przyszłości, zła data, puste pole).
+3. Testy w `src/lib/reportTypes.test.ts` — rejestr sam pilnuje kompletności konfiguracji.
+4. Wiersz w tabeli typów w `README.md` i aktualizacja `SPEC.md`.
+
+Po tej jednej rejestracji typ działa w pickerze, walidacji CSV, demo data, historii i eksporcie.
+
+Można też zarejestrować typ w runtime: `registerReportType(config)` (rzuca przy duplikacie id).
+
 ## Zgłaszanie błędów / propozycje
 
 Użyj issue templates w `.github/ISSUE_TEMPLATE/` — bug report albo feature request.
