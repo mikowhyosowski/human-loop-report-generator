@@ -13,7 +13,8 @@ szkic raportu i wykrywa wyjątki**, a każda pozycja przechodzi przez **bramkę 
 bez chmury, bez wysyłki danych.
 
 > **Live demo:** _placeholder — https://human-loop-report-generator.vercel.app_ (deploy przez
-> `.github/workflows/deploy.yml`, wymaga sekretów `VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`)
+> `.github/workflows/deploy.yml`; gdy sekrety `VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`
+> nie są ustawione w repo, krok deploy jest automatycznie pomijany i workflow zostaje zielony)
 
 ## Screenshoty (prawdziwe, z buildu produkcyjnego)
 

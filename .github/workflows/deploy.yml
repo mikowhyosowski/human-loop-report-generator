@@ -1,6 +1,7 @@
-# Deploy na Vercel — wymaga skonfigurowanych sekretów w repozytorium:
+# Deploy na Vercel — wymaga sekretów w repo (Settings → Secrets and variables → Actions):
 #   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
-# (Settings → Secrets and variables → Actions). Bez nich workflow się nie powiedzie.
+# Gdy któregoś brakuje, kroki deployu są POMIJANE (workflow kończy się sukcesem z uwagą);
+# gdy wszystkie są ustawione, deploy leci na produkcję (--prod).
 name: Deploy (Vercel)
 
 on:
@@ -16,15 +17,40 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Sprawdź, czy sekrety Vercel są skonfigurowane
+        id: check
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Brak kompletu sekretów VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_PROJECT_ID — pomijam deploy. Ustaw je w Settings → Secrets and variables → Actions."
+          fi
       - uses: actions/setup-node@v4
+        if: steps.check.outputs.configured == 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: steps.check.outputs.configured == 'true'
       - run: npm run build
-      - uses: amondnet/vercel-action@v25
+        if: steps.check.outputs.configured == 'true'
+      - name: Deploy na Vercel (prod)
+        if: steps.check.outputs.configured == 'true'
+        uses: amondnet/vercel-action@v25
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
           vercel-args: '--prod'
+      - name: Podsumowanie
+        run: |
+          if [ "${{ steps.check.outputs.configured }}" = "true" ]; then
+            echo "Deploy wykonany (prod)."
+          else
+            echo "Deploy pominięty — brak sekretów Vercel (workflow pozostaje zielony)."
+          fi
