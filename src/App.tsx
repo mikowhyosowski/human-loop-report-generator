@@ -112,7 +112,8 @@ function Workspace() {
 export default function App() {
   const phase = useSessionStore((s) => s.phase);
   const reportType = useSessionStore((s) => s.reportType);
-  const demoHeaders = [...getReportType(reportType).requiredHeaders, ...getReportType(reportType).optionalHeaders].join(', ');
+  const config = getReportType(reportType);
+  const demoHeaders = [...config.requiredHeaders, ...config.optionalHeaders].join(', ');
 
   return (
     <div className="min-h-screen">
@@ -125,8 +126,8 @@ export default function App() {
             <UploadZone />
             <p className="mt-4 text-center text-xs text-slate-400 dark:text-slate-500">
               Format CSV: <code className="font-mono">{demoHeaders}</code> — przykład:{' '}
-              <a className="text-blue-600 underline dark:text-blue-400" href="/sample-data.csv" download>
-                pobierz sample-data.csv
+              <a className="text-blue-600 underline dark:text-blue-400" href={config.sampleFile} download>
+                pobierz próbkę dla „{config.label}”
               </a>
             </p>
           </div>

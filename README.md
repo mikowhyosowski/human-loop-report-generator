@@ -123,7 +123,8 @@ Typy raportów są **rejestrowe** — jedyne źródło prawdy to `src/lib/report
    (`rowSchema`), `normalize` (dla typowych przypadków użyj helpera `simpleNormalize({ name, amount, date, ... })`,
    który mapuje kolumny CSV na wspólne pola `name / amount / currency / date / category`) oraz `demoRows`.
 2. **Próbka CSV** w `public/samples/<id>.csv` (link „przykładowy plik CSV” w pickerze podąża za `sampleFile`).
-3. Test w `src/lib/reportTypes.test.ts` (rejestr pilnuje kompletności konfiguracji wszystkich typów).
+3. Test w `src/lib/reportTypes.test.ts` (rejestr pilnuje unikalności id; testy pilnują kompletności
+   konfiguracji wszystkich typów).
 4. Wiersz w tabeli powyżej + roadmapie.
 
 Typ od razu pojawia się w pickerze, walidacji uploadu, danych demo, historii sesji i eksporcie PDF/CSV/JSON —

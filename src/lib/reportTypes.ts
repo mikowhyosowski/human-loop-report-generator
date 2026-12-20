@@ -52,7 +52,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 const registry = new Map<string, ReportTypeConfig>();
 
-/** ID domyślnego typu raportu (pierwszy zarejestrowany). */
+/** ID wbudowanego typu domyślnego (używany jako fallback dla nieznanych id). */
 export const DEFAULT_REPORT_TYPE_ID: ReportTypeId = 'invoices';
 
 const ID_RE = /^[a-z0-9][a-z0-9-]*$/;
@@ -86,9 +86,11 @@ export function listReportTypes(): ReportTypeConfig[] {
   return [...registry.values()];
 }
 
-/** Zwraca konfigurację typu; nieznane id → typ domyślny. */
+/** Zwraca konfigurację typu; nieznane id → typ domyślny. Rzuca, gdy rejestr jest pusty. */
 export function getReportType(id: ReportTypeId): ReportTypeConfig {
-  return registry.get(id) ?? registry.get(DEFAULT_REPORT_TYPE_ID) ?? listReportTypes()[0];
+  const fallback = registry.get(DEFAULT_REPORT_TYPE_ID) ?? listReportTypes()[0];
+  if (!fallback) throw new Error('Rejestr typów raportów jest pusty — zarejestruj przynajmniej jeden typ (defineReportType).');
+  return registry.get(id) ?? fallback;
 }
 
 export function getDefaultReportType(): ReportTypeConfig {
@@ -355,5 +357,9 @@ defineReportType({
   ],
 });
 
-/** Migawka typów zarejestrowanych przy ładowaniu modułu (wbudowane + runtime przed importem UI). */
+/**
+ * Migawka typów zarejestrowanych przy ładowaniu modułu — przydatna w testach.
+ * Uwaga: po późniejszym `registerReportType(...)` w runtime ta lista się nie
+ * aktualizuje; UI i kod produkcyjny używają żywego `listReportTypes()`.
+ */
 export const REPORT_TYPE_LIST: ReportTypeConfig[] = listReportTypes();

@@ -44,7 +44,9 @@ describe('rejestr typów raportów', () => {
   });
 
   it('każdy wbudowany typ: demoRows przechodzą przez cały pipeline i wykrywają wyjątki', () => {
-    for (const config of listReportTypes()) {
+    // Iterujemy po migawce wbudowanych typów (REPORT_TYPE_LIST), żeby test był
+    // odporny na typy zarejestrowane dodatkowo w runtime w innych testach tego pliku.
+    for (const config of REPORT_TYPE_LIST) {
       const rows = parseCsvRows(config.demoRows, `demo-${config.id}`, config);
       expect(rows).toHaveLength(config.demoRows.length);
       const draft = generateDraft(rows, config);

@@ -44,7 +44,8 @@ więc nie edytujesz żadnych unionów typów. Checklist:
    `simpleNormalize({ name, amount, date, category, ... })`) i `demoRows`.
 2. Próbka `public/samples/<id>.csv` (zawierająca celowo kilka wyjątków: duplikat, ujemna
    kwota, data w przyszłości, zła data, puste pole).
-3. Testy w `src/lib/reportTypes.test.ts` — rejestr sam pilnuje kompletności konfiguracji.
+3. Testy w `src/lib/reportTypes.test.ts` — `registerReportType` pilnuje formatu i unikalności id,
+   a testy kompletności konfiguracji (próbka, nagłówki w `demoRows`).
 4. Wiersz w tabeli typów w `README.md` i aktualizacja `SPEC.md`.
 
 Po tej jednej rejestracji typ działa w pickerze, walidacji CSV, demo data, historii i eksporcie.
