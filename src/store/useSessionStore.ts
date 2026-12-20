@@ -4,7 +4,7 @@ import { createAuditEvent } from '../lib/audit';
 import { generateDraft, rowExceptions } from '../lib/draft';
 import { parseCsvFile, parseCsvRows } from '../lib/csv';
 import { elapsedHumanMs } from '../lib/time';
-import { getReportType } from '../lib/reportTypes';
+import { DEFAULT_REPORT_TYPE_ID, getReportType } from '../lib/reportTypes';
 import { loadHistory, saveHistory } from '../lib/storage';
 import { uid } from '../lib/utils';
 import { useToastStore } from './toastStore';
@@ -38,7 +38,7 @@ export const initialSessionState: SessionState = {
   items: [],
   auditLog: [],
   automationMs: 0,
-  reportType: 'invoices',
+  reportType: DEFAULT_REPORT_TYPE_ID,
 };
 
 export const useSessionStore = create<SessionStore>((set, get) => {

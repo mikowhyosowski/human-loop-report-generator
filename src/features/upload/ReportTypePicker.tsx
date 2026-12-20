@@ -1,5 +1,5 @@
 import { useSessionStore } from '../../store';
-import { REPORT_TYPE_LIST, getReportType } from '../../lib/reportTypes';
+import { getReportType, listReportTypes } from '../../lib/reportTypes';
 import { cn } from '../../lib/utils';
 
 export function ReportTypePicker() {
@@ -12,8 +12,8 @@ export function ReportTypePicker() {
       <legend className="mb-2 text-center text-xs font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
         Typ raportu
       </legend>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Typ raportu">
-        {REPORT_TYPE_LIST.map((t) => {
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Typ raportu">
+        {listReportTypes().map((t) => {
           const selected = t.id === reportType;
           return (
             <button

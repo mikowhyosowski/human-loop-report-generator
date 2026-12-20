@@ -1,10 +1,8 @@
 import type { CsvRow, ExceptionFlag, WorkItem } from '../types';
 import { isValidDate } from './csv';
-import { getReportType, type ReportTypeConfig } from './reportTypes';
+import { getDefaultReportType, type ReportTypeConfig } from './reportTypes';
 
-export const HIGH_AMOUNT_THRESHOLD = 10_000;
-
-export function rowExceptions(row: CsvRow, config: ReportTypeConfig = getReportType('invoices')): ExceptionFlag[] {
+export function rowExceptions(row: CsvRow, config: ReportTypeConfig = getDefaultReportType()): ExceptionFlag[] {
   const exceptions: ExceptionFlag[] = [...row.parseIssues];
   const { name, amount, date } = row.fields;
 
@@ -35,7 +33,7 @@ export interface DraftResult {
   elapsedMs: number;
 }
 
-export function generateDraft(rows: CsvRow[], config: ReportTypeConfig = getReportType('invoices')): DraftResult {
+export function generateDraft(rows: CsvRow[], config: ReportTypeConfig = getDefaultReportType()): DraftResult {
   const start = performance.now();
 
   const seen = new Map<string, number>();

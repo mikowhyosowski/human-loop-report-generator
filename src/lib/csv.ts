@@ -1,7 +1,7 @@
 import Papa from 'papaparse';
-import type { CsvRow } from '../types';
+import type { CsvRow, ReportTypeId } from '../types';
 import { DATE_RE } from './schemas';
-import { getReportType, validateRow, type ReportTypeConfig } from './reportTypes';
+import { DEFAULT_REPORT_TYPE_ID, getDefaultReportType, getReportType, validateRow, type ReportTypeConfig } from './reportTypes';
 
 export interface CsvParseResult {
   ok: boolean;
@@ -13,12 +13,12 @@ export interface CsvParseResult {
 export function parseCsvRows(
   raw: Record<string, string>[],
   idPrefix: string,
-  config: ReportTypeConfig = getReportType('invoices'),
+  config: ReportTypeConfig = getDefaultReportType(),
 ): CsvRow[] {
   return raw.map((r, i) => config.normalize(r, `${idPrefix}-row-${i + 1}`, validateRow(config, r)));
 }
 
-export function parseCsvFile(file: File, reportType: Parameters<typeof getReportType>[0] = 'invoices'): Promise<CsvParseResult> {
+export function parseCsvFile(file: File, reportType: ReportTypeId = DEFAULT_REPORT_TYPE_ID): Promise<CsvParseResult> {
   const config = getReportType(reportType);
   return new Promise((resolve) => {
     Papa.parse<Record<string, string>>(file, {

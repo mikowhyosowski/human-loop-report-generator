@@ -2,7 +2,13 @@ export type Actor = 'automat' | 'człowiek';
 
 export type RowStatus = 'pending' | 'approved' | 'rejected';
 
-export type ReportTypeId = 'invoices' | 'products' | 'stock';
+/**
+ * Identyfikator typu raportu. Celowo otwarty `string` (nie union) — dostępne id
+ * definiuje rejestr w `src/lib/reportTypes.ts` (`defineReportType`), więc dodanie
+ * nowego typu raportu nie wymaga zmiany tego typu. Nieznane id obsługuje fallback
+ * w `getReportType()` (typ domyślny).
+ */
+export type ReportTypeId = string;
 
 export interface CsvRow {
   id: string;

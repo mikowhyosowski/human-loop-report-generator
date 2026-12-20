@@ -1,0 +1,9 @@
+person,hours,date,project
+Anna Kowalska,152,2026-06-30,workloop.pl
+Anna Kowalska,152,2026-07-01,workloop.pl
+Piotr Nowak,168,2026-06-30,klient-X
+Ewa Wiśniewska,260,2026-07-02,klient-Y
+Piotr Nowak,-8,2026-06-28,klient-X
+Anna Kowalska,120,2027-01-05,workloop.pl
+,80,2026-06-30,inne
+Ewa Wiśniewska,140,nie-data,klient-Y
